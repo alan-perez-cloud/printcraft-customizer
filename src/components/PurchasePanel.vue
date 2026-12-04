@@ -12,10 +12,15 @@ const selectedProduct = ref<ProductType>('pdf')
 const status = ref<'idle' | 'loading' | 'success' | 'error'>('idle')
 const errorMessage = ref('')
 
-const products: { type: ProductType; title: string; description: string }[] = [
+// Lanzamiento solo digital (dic-2026). Para reactivar el pedido impreso, pon esto en true.
+const PRINT_ENABLED = false
+
+const allProducts: { type: ProductType; title: string; description: string }[] = [
   { type: 'pdf', title: 'PDF digital', description: 'Descarga el archivo listo para imprimir en casa.' },
   { type: 'print', title: 'Impresión bajo demanda', description: 'Te lo enviamos ya impreso y recortado, listo para pegar.' },
 ]
+
+const products = allProducts.filter(p => PRINT_ENABLED || p.type !== 'print')
 
 const price = computed(() => PRICES[selectedProduct.value])
 const ctaLabel = computed(() =>
