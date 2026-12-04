@@ -75,10 +75,16 @@ export const useCustomizationStore = defineStore('customization', () => {
 })
 
   watch(dualAlphabet, (enabled) => {
-  if (enabled && !secondaryAlphabet.value && secondaryOptions.value.length > 0) {
-    secondaryAlphabet.value = secondaryOptions.value[0].value
-  }
-})
+    if (enabled && !secondaryAlphabet.value && secondaryOptions.value.length > 0) {
+      secondaryAlphabet.value = secondaryOptions.value[0].value
+    }
+  })
+
+  watch(secondaryOptions, (opts) => {
+    if (dualAlphabet.value && !secondaryAlphabet.value && opts.length > 0) {
+      secondaryAlphabet.value = opts[0].value
+    }
+  })
 
   const primaryLabel = computed(
     () => alphabets.value.find(a => a.value === primaryAlphabet.value)?.label ?? primaryAlphabet.value
