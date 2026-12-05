@@ -23,10 +23,17 @@ const allProducts: { type: ProductType; title: string; description: string }[] =
 const products = allProducts.filter(p => PRINT_ENABLED || p.type !== 'print')
 
 const price = computed(() => PRICES[selectedProduct.value])
+
+// Precio que ve el cliente (el cobro real lo fija Lemon Squeezy: 4,99 €).
+// PRICES se envía a la API como amount, por eso no se toca aquí.
+const DISPLAY_PRICES: Record<ProductType, number> = { pdf: 4.99, print: 18 }
+const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+const formatPrice = (type: ProductType) => eur.format(DISPLAY_PRICES[type])
+const isDefaultColor = computed(() => secondaryColor.value === store.defaultSecondaryColor)
 const ctaLabel = computed(() =>
   status.value === 'loading'
     ? 'Procesando…'
-    : `${selectedProduct.value === 'pdf' ? 'Comprar PDF' : 'Pedir impreso'} · $${price.value}`
+    : `${selectedProduct.value === 'pdf' ? 'Comprar PDF' : 'Pedir impreso'} · ${formatPrice(selectedProduct.value)}`
 )
 
 // API_BASE / el header de auth son un supuesto: ajústalo si tu cliente real
@@ -86,7 +93,7 @@ async function placeOrder() {
         <span class="summary-label">Color secundario</span>
         <span class="summary-value color-value">
           <span class="swatch" :style="{ background: secondaryColor }"></span>
-          {{ secondaryColor }}
+          {{ isDefaultColor ? 'Por defecto' : 'Personalizado' }}
         </span>
       </li>
     </ul>
@@ -103,7 +110,7 @@ async function placeOrder() {
       >
         <span class="option-top">
           <span class="option-title">{{ p.title }}</span>
-          <span class="option-price">${{ PRICES[p.type] }}</span>
+          <span class="option-price">{{ formatPrice(p.type) }}</span>
         </span>
         <span class="option-description">{{ p.description }}</span>
       </button>

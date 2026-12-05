@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useCustomizationStore, fetchLayout, type LayoutKey } from '../stores/customization'
 
@@ -21,118 +21,75 @@ async function loadKeys() {
   primaryKeys.value = primaryAlphabet.value ? await fetchLayout(primaryAlphabet.value) : []
   secondaryKeys.value = hasSecondary.value ? await fetchLayout(secondaryAlphabet.value) : []
   randomizeFakeOffset(primaryKeys.value.length)
-  // Al cambiar de alfabeto reiniciamos la posición de la vista.
   await nextTick()
-  pan.x = 0
-  pan.y = 0
-  layoutTick.value++
-  clampPan()
+  updateScale()
 }
 
 onMounted(loadKeys)
 watch([primaryAlphabet, secondaryAlphabet, hasSecondary], loadKeys)
 
 /* ------------------------------------------------------------------
- * Viewport arrastrable
+ * Vista completa escalada
  * ------------------------------------------------------------------
- * El teclado completo vive dentro de un "frame" más grande que la
- * ventana visible (.keyboard-viewport, overflow hidden). El usuario
- * arrastra (mouse o touch, vía Pointer Events) para desplazarlo;
- * clampPan() evita que el frame se despegue de los bordes del
- * contenedor, así nunca se ve un hueco vacío dentro del div.
- * ------------------------------------------------------------------ */
-
-const viewportEl = ref<HTMLElement | null>(null)
-const frameEl = ref<HTMLElement | null>(null)
-const pan = reactive({ x: 0, y: 0 })
-const isDragging = ref(false)
-const dragStart = reactive({ x: 0, y: 0, panX: 0, panY: 0 })
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max)
-}
-
-function clampPan() {
-  const viewport = viewportEl.value
-  const frame = frameEl.value
-  if (!viewport || !frame) return
-  const minX = Math.min(0, viewport.clientWidth - frame.scrollWidth)
-  const minY = Math.min(0, viewport.clientHeight - frame.scrollHeight)
-  pan.x = clamp(pan.x, minX, 0)
-  pan.y = clamp(pan.y, minY, 0)
-}
-
-function onPointerDown(e: PointerEvent) {
-  isDragging.value = true
-  dragStart.x = e.clientX
-  dragStart.y = e.clientY
-  dragStart.panX = pan.x
-  dragStart.panY = pan.y
-  viewportEl.value?.setPointerCapture(e.pointerId)
-}
-
-function onPointerMove(e: PointerEvent) {
-  if (!isDragging.value) return
-  pan.x = dragStart.panX + (e.clientX - dragStart.x)
-  pan.y = dragStart.panY + (e.clientY - dragStart.y)
-  clampPan()
-}
-
-function onPointerUp() {
-  isDragging.value = false
-}
-
-function handleResize() {
-  layoutTick.value++
-  clampPan()
-}
-
-onMounted(() => window.addEventListener('resize', handleResize))
-onBeforeUnmount(() => window.removeEventListener('resize', handleResize))
-
-/* ------------------------------------------------------------------
- * Nivel 1 de protección: blur + datos rotados en el DOM
- * ------------------------------------------------------------------
- * Estas constantes deben coincidir con el CSS de .keyboard-frame/.key
- * más abajo (padding, gap y tamaño de tecla) — con eso alcanza para
- * calcular la posición de cada tecla sin medir el DOM en cada frame.
- *
- * NIVEL 2 (pendiente, requiere backend): esto sigue siendo una cortina
- * — el layout completo real ya llegó al navegador en primaryKeys/
- * secondaryKeys. Alguien con devtools puede leerlo del store/Network,
- * aunque el DOM nunca lo muestre. La protección real implica que el
- * backend jamás mande los caracteres reales de las teclas bloqueadas
- * (endpoint por "ventana" en vez de por alfabeto completo).
+ * El teclado tiene un ancho fijo (FRAME_WIDTH) y se escala para caber
+ * entero en el recuadro. Si las teclas quedarían menores que
+ * MIN_KEY_PX, no se reduce más: el recuadro pasa a scroll horizontal.
+ * Estas constantes deben coincidir con el CSS de .keyboard-frame/.key.
  * ------------------------------------------------------------------ */
 const FRAME_PADDING = 16
 const KEY_GAP = 10
-const KEY_SIZE = 56
+const KEY_SIZE = 68 // tamaño exterior real de .key (border-box)
+const FRAME_WIDTH = 680
+const MIN_KEY_PX = 28
+const MIN_SCALE = MIN_KEY_PX / KEY_SIZE
+const MAX_SCALE = 1
 
-const layoutTick = ref(0)
+const viewportEl = ref<HTMLElement | null>(null)
+const frameEl = ref<HTMLElement | null>(null)
+const scale = ref(1)
+const frameHeight = ref(0)
 
-const visibleWindow = computed(() => {
-  void layoutTick.value // fuerza recálculo tras resize/carga, aunque pan no cambie
+function updateScale() {
   const viewport = viewportEl.value
   const frame = frameEl.value
-  if (!viewport || !frame) return null
-  return {
-    x0: -pan.x,
-    x1: -pan.x + viewport.clientWidth,
-    y0: -pan.y,
-    y1: -pan.y + viewport.clientHeight,
-    frameWidth: frame.clientWidth,
-  }
+  if (!viewport || !frame) return
+  scale.value = Math.min(MAX_SCALE, Math.max(MIN_SCALE, viewport.clientWidth / FRAME_WIDTH))
+  frameHeight.value = frame.offsetHeight // offsetHeight ignora el transform
+}
+
+let resizeObserver: ResizeObserver | null = null
+onMounted(() => {
+  resizeObserver = new ResizeObserver(updateScale)
+  if (viewportEl.value) resizeObserver.observe(viewportEl.value)
+  if (frameEl.value) resizeObserver.observe(frameEl.value)
 })
+onBeforeUnmount(() => resizeObserver?.disconnect())
+
+/* ------------------------------------------------------------------
+ * Nivel 1 de protección: datos rotados en el DOM
+ * ------------------------------------------------------------------
+ * Solo las teclas dentro de una zona fija (UNLOCK_WIDTH x UNLOCK_HEIGHT,
+ * en coordenadas del frame sin escalar, desde la esquina superior
+ * izquierda) muestran su carácter real. Las demás muestran el de otra
+ * tecla (maskedKey) y llevan .locked. La zona no depende de lo visible,
+ * porque ahora el teclado se ve entero.
+ *
+ * NIVEL 2 (pendiente, requiere backend): esto sigue siendo una cortina
+ * — el layout completo real ya llegó al navegador en primaryKeys/
+ * secondaryKeys. Alguien con devtools puede leerlo del store/Network.
+ * La protección real implica que el backend jamás mande los caracteres
+ * reales de las teclas bloqueadas.
+ * ------------------------------------------------------------------ */
+const UNLOCK_WIDTH = 460
+const UNLOCK_HEIGHT = 200
+const COLUMNS = Math.max(1, Math.floor((FRAME_WIDTH - FRAME_PADDING * 2 + KEY_GAP) / (KEY_SIZE + KEY_GAP)))
 
 function isUnlocked(index: number): boolean {
-  const win = visibleWindow.value
-  if (!win) return false
-  const columns = Math.max(1, Math.floor((win.frameWidth - FRAME_PADDING * 2 + KEY_GAP) / (KEY_SIZE + KEY_GAP)))
-  const col = index % columns
-  const row = Math.floor(index / columns)
+  const col = index % COLUMNS
+  const row = Math.floor(index / COLUMNS)
   const centerX = FRAME_PADDING + col * (KEY_SIZE + KEY_GAP) + KEY_SIZE / 2
   const centerY = FRAME_PADDING + row * (KEY_SIZE + KEY_GAP) + KEY_SIZE / 2
-  return centerX >= win.x0 && centerX <= win.x1 && centerY >= win.y0 && centerY <= win.y1
+  return centerX <= UNLOCK_WIDTH && centerY <= UNLOCK_HEIGHT
 }
 
 function maskedKey(list: LayoutKey[], index: number): LayoutKey | undefined {
@@ -152,37 +109,31 @@ const maskedSecondaryKeys = computed(() => secondaryKeys.value.map((_, i) => mas
       {{ hasSecondary ? `${primaryLabel} · ${secondaryLabel}` : primaryLabel }}
     </div>
 
-    <div
-      class="keyboard-viewport"
-      ref="viewportEl"
-      :class="{ dragging: isDragging }"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointerleave="onPointerUp"
-      @pointercancel="onPointerUp"
-    >
+    <div class="keyboard-viewport" ref="viewportEl">
       <div
-        class="keyboard-frame"
-        ref="frameEl"
-        :style="{ transform: `translate3d(${pan.x}px, ${pan.y}px, 0)` }"
+        class="keyboard-sizer"
+        :style="{ width: `${FRAME_WIDTH * scale}px`, height: `${frameHeight * scale}px` }"
       >
         <div
-          class="key"
-          :class="[keycapMode, { locked: !isUnlocked(i) }]"
-          v-for="(k, i) in primaryKeys"
-          :key="k.key_code || i"
+          class="keyboard-frame"
+          ref="frameEl"
+          :style="{ width: `${FRAME_WIDTH}px`, transform: `scale(${scale})` }"
         >
-          <span class="corner shift" v-if="maskedPrimaryKeys[i]?.shift">{{ maskedPrimaryKeys[i]?.shift }}</span>
-          <span class="corner secondary-shift" v-if="maskedSecondaryKeys[i]?.shift" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.shift }}</span>
-          <span class="corner secondary" v-if="maskedSecondaryKeys[i]?.base" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.base }}</span>
-          <span class="center">{{ maskedPrimaryKeys[i]?.base }}</span>
-          <span class="corner altgr" v-if="maskedPrimaryKeys[i]?.altgr">{{ maskedPrimaryKeys[i]?.altgr }}</span>
-          <span class="corner secondary-altgr" v-if="maskedSecondaryKeys[i]?.altgr" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.altgr }}</span>
+          <div
+            class="key"
+            :class="[keycapMode, { locked: !isUnlocked(i) }]"
+            v-for="(k, i) in primaryKeys"
+            :key="k.key_code || i"
+          >
+            <span class="corner shift" v-if="maskedPrimaryKeys[i]?.shift">{{ maskedPrimaryKeys[i]?.shift }}</span>
+            <span class="corner secondary-shift" v-if="maskedSecondaryKeys[i]?.shift" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.shift }}</span>
+            <span class="corner secondary" v-if="maskedSecondaryKeys[i]?.base" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.base }}</span>
+            <span class="center">{{ maskedPrimaryKeys[i]?.base }}</span>
+            <span class="corner altgr" v-if="maskedPrimaryKeys[i]?.altgr">{{ maskedPrimaryKeys[i]?.altgr }}</span>
+            <span class="corner secondary-altgr" v-if="maskedSecondaryKeys[i]?.altgr" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.altgr }}</span>
+          </div>
         </div>
       </div>
-
-      <span class="drag-hint">Arrastra para explorar</span>
     </div>
 
     <p class="reference-note">Vista de referencia · no es el archivo final</p>
@@ -210,54 +161,38 @@ const maskedSecondaryKeys = computed(() => secondaryKeys.value.map((_, i) => mas
   text-align: center;
 }
 
-/* Ventana visible: overflow hidden recorta todo lo que quede fuera. */
+/* Recuadro del teclado: muestra el teclado entero escalado. Si no cabe
+   con teclas de al menos MIN_KEY_PX, hace scroll horizontal. */
 .keyboard-viewport {
-  position: relative;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   border-radius: var(--r-lg);
   background: var(--stage);
-  height: 200px;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
+  -webkit-overflow-scrolling: touch;
 }
 
-.keyboard-viewport.dragging {
-  cursor: grabbing;
+/* Ocupa el tamaño ya escalado del frame (transform no cambia el layout). */
+.keyboard-sizer {
+  position: relative;
+  margin: 0 auto;
 }
 
-@media (min-width: 641px) {
-  .keyboard-viewport { height: 240px; }
-}
-
-@media (min-width: 961px) {
-  .keyboard-viewport { height: 280px; }
-}
-
-/* El frame es más ancho/alto que el viewport a propósito: eso es lo
-   que se recorre al arrastrar. clampPan() en el script impide que se
-   despegue de los bordes, así el contenido nunca se desborda del div. */
 .keyboard-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   gap: 10px;
   padding: 16px;
-  width: 460px;
-  will-change: transform;
-}
-
-@media (min-width: 641px) {
-  .keyboard-frame { width: 560px; }
-}
-
-@media (min-width: 961px) {
-  .keyboard-frame { width: 680px; }
+  box-sizing: border-box;
+  transform-origin: top left;
 }
 
 .key {
-  width: 56px;
-  height: 56px;
+  width: 68px;
+  height: 68px;
   padding: 5px;
   border-radius: 11px;
   display: flex;
@@ -270,11 +205,13 @@ const maskedSecondaryKeys = computed(() => secondaryKeys.value.map((_, i) => mas
   border: 1px solid #eae6da;
   position: relative;
   flex-shrink: 0;
+  box-sizing: border-box;
   transition: filter 0.12s ease-out, opacity 0.12s ease-out;
 }
 
 /* Teclas fuera de la zona desbloqueada: además de mostrar un dato
-   rotado (ver maskedKey() en el script), se difuminan visualmente. */
+   rotado (ver maskedKey() en el script), se difuminan visualmente.
+   (El aspecto final se decide en la tarea 2.) */
 .key.locked {
   filter: blur(3.4px);
   opacity: 0.6;
@@ -327,23 +264,6 @@ const maskedSecondaryKeys = computed(() => secondaryKeys.value.map((_, i) => mas
   font-size: 0.85em;
   font-weight: 700;
   font-family: var(--font-body);
-}
-
-.drag-hint {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  font-size: 0.62em;
-  font-family: var(--font-body);
-  font-weight: 600;
-  color: var(--muted);
-  background: color-mix(in oklab, var(--panel) 88%, transparent);
-  border: 1px solid rgba(63, 74, 52, 0.14);
-  padding: 4px 10px;
-  border-radius: 999px;
-  pointer-events: none;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .reference-note {

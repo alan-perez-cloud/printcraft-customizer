@@ -27,8 +27,8 @@
   --accent-fg: #f1f5ec;     /* color del texto sobre el acento */
   --line: color-mix(in oklab, var(--ink) 10%, transparent); /* borde fino de 1px compartido */
   --stage: #dfe6d6;         /* fondo del recuadro de previsualización del teclado */
-  --font-display-family: "Syne", system-ui, sans-serif;  /* tipografía de títulos */
-  --font-body: "Sora", system-ui, sans-serif;             /* tipografía del resto del texto/UI */
+  --font-display-family: "Syne Variable", "Syne", system-ui, sans-serif;  /* tipografía de títulos */
+  --font-body: "Sora Variable", "Sora", system-ui, sans-serif;             /* tipografía del resto del texto/UI */
   --font-size: 0.72em;             /* tamaño base de fuente */
   --r-sm: 12px;   /* radio de esquina — elementos chicos */
   --r-md: 16px;   /* radio de esquina — elementos medianos */
