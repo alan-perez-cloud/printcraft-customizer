@@ -18,7 +18,7 @@ function scrollToOrder() {
 
 <template>
   <div class="app-shell">
-    <div class="floating-logo"><img src="/logo_leprintcraft.svg" alt="LePrintCraft" /></div>
+    <div class="floating-logo"><!-- logo --></div>
     <div class="floating-auth"><AuthStatus /></div>
 
     <main class="builder">
@@ -72,12 +72,6 @@ function scrollToOrder() {
   top: 16px;
   left: 16px;
   z-index: 10;
-}
-
-.floating-logo img {
-  display: block;
-  height: 40px;
-  width: auto;
 }
 
 .floating-auth {
