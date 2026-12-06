@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useCustomizationStore, fetchLayout, type LayoutKey } from '../stores/customization'
+import { useCustomizationStore, fetchLayout, type LayoutKey, type KeycapMode } from '../stores/customization'
 
 const store = useCustomizationStore()
-const { primaryAlphabet, secondaryAlphabet, hasSecondary, primaryLabel, secondaryLabel, secondaryColor, keycapMode } = storeToRefs(store)
+const { primaryAlphabet, secondaryAlphabet, hasSecondary, alphabetSummary, secondaryColor, keycapMode } = storeToRefs(store)
 
 const primaryKeys = ref<LayoutKey[]>([])
 const secondaryKeys = ref<LayoutKey[]>([])
@@ -21,75 +21,59 @@ async function loadKeys() {
   primaryKeys.value = primaryAlphabet.value ? await fetchLayout(primaryAlphabet.value) : []
   secondaryKeys.value = hasSecondary.value ? await fetchLayout(secondaryAlphabet.value) : []
   randomizeFakeOffset(primaryKeys.value.length)
-  await nextTick()
-  updateScale()
 }
 
 onMounted(loadKeys)
 watch([primaryAlphabet, secondaryAlphabet, hasSecondary], loadKeys)
 
 /* ------------------------------------------------------------------
- * Vista completa escalada
+ * Filas del teclado
  * ------------------------------------------------------------------
- * El teclado tiene un ancho fijo (FRAME_WIDTH) y se escala para caber
- * entero en el recuadro. Si las teclas quedarían menores que
- * MIN_KEY_PX, no se reduce más: el recuadro pasa a scroll horizontal.
- * Estas constantes deben coincidir con el CSS de .keyboard-frame/.key.
+ * Los layouts traen 47 teclas en orden (k0…k46): 13 + 13 + 11 + 10.
+ * Si un layout trae más, las sobrantes forman una fila extra.
  * ------------------------------------------------------------------ */
-const FRAME_PADDING = 16
-const KEY_GAP = 10
-const KEY_SIZE = 68 // tamaño exterior real de .key (border-box)
-const FRAME_WIDTH = 680
-const MIN_KEY_PX = 28
-const MIN_SCALE = MIN_KEY_PX / KEY_SIZE
-const MAX_SCALE = 1
+const ROW_SIZES = [13, 13, 11, 10]
+const ROW_INDENTS = ['0%', '5%', '7%', '10%']
 
-const viewportEl = ref<HTMLElement | null>(null)
-const frameEl = ref<HTMLElement | null>(null)
-const scale = ref(1)
-const frameHeight = ref(0)
+interface RowSlot { index: number; col: number }
 
-function updateScale() {
-  const viewport = viewportEl.value
-  const frame = frameEl.value
-  if (!viewport || !frame) return
-  scale.value = Math.min(MAX_SCALE, Math.max(MIN_SCALE, viewport.clientWidth / FRAME_WIDTH))
-  frameHeight.value = frame.offsetHeight // offsetHeight ignora el transform
-}
-
-let resizeObserver: ResizeObserver | null = null
-onMounted(() => {
-  resizeObserver = new ResizeObserver(updateScale)
-  if (viewportEl.value) resizeObserver.observe(viewportEl.value)
-  if (frameEl.value) resizeObserver.observe(frameEl.value)
+const rows = computed(() => {
+  const out: { indent: string; keys: RowSlot[] }[] = []
+  let start = 0
+  const total = primaryKeys.value.length
+  for (let r = 0; start < total; r++) {
+    const size = ROW_SIZES[r] ?? total - start
+    const keys: RowSlot[] = []
+    for (let c = 0; c < size && start + c < total; c++) keys.push({ index: start + c, col: c })
+    out.push({ indent: ROW_INDENTS[r] ?? '0%', keys })
+    start += size
+  }
+  return out
 })
-onBeforeUnmount(() => resizeObserver?.disconnect())
 
 /* ------------------------------------------------------------------
  * Nivel 1 de protección: datos rotados en el DOM
  * ------------------------------------------------------------------
- * Solo las teclas dentro de una zona fija (UNLOCK_WIDTH x UNLOCK_HEIGHT,
- * en coordenadas del frame sin escalar, desde la esquina superior
- * izquierda) muestran su carácter real. Las demás muestran el de otra
- * tecla (maskedKey) y llevan .locked. La zona no depende de lo visible,
- * porque ahora el teclado se ve entero.
+ * Solo las teclas de una zona fija arriba a la izquierda (UNLOCK_ROWS
+ * filas × UNLOCK_COLS columnas) muestran su carácter real. Las demás
+ * muestran el de otra tecla (maskedKey) y llevan .locked.
  *
  * NIVEL 2 (pendiente, requiere backend): esto sigue siendo una cortina
  * — el layout completo real ya llegó al navegador en primaryKeys/
- * secondaryKeys. Alguien con devtools puede leerlo del store/Network.
- * La protección real implica que el backend jamás mande los caracteres
- * reales de las teclas bloqueadas.
+ * secondaryKeys. La protección real implica que el backend jamás mande
+ * los caracteres reales de las teclas bloqueadas.
  * ------------------------------------------------------------------ */
-const UNLOCK_WIDTH = 460
-const UNLOCK_HEIGHT = 200
-const COLUMNS = Math.max(1, Math.floor((FRAME_WIDTH - FRAME_PADDING * 2 + KEY_GAP) / (KEY_SIZE + KEY_GAP)))
+const UNLOCK_ROWS = 2
+const UNLOCK_COLS = 6
 
 function isUnlocked(index: number): boolean {
-  const col = index % COLUMNS
-  const row = Math.floor(index / COLUMNS)
-  const centerX = FRAME_PADDING + col * (KEY_SIZE + KEY_GAP) + KEY_SIZE / 2
-  const centerY = FRAME_PADDING + row * (KEY_SIZE + KEY_GAP) + KEY_SIZE / 2
-  return centerX <= UNLOCK_WIDTH && centerY <= UNLOCK_HEIGHT
+  let start = 0
+  for (let r = 0; r < ROW_SIZES.length; r++) {
+    const size = ROW_SIZES[r]
+    if (index < start + size) return r < UNLOCK_ROWS && index - start < UNLOCK_COLS
+    start += size
+  }
+  return false
 }
 
 function maskedKey(list: LayoutKey[], index: number): LayoutKey | undefined {
@@ -101,177 +85,178 @@ function maskedKey(list: LayoutKey[], index: number): LayoutKey | undefined {
 
 const maskedPrimaryKeys = computed(() => primaryKeys.value.map((_, i) => maskedKey(primaryKeys.value, i)))
 const maskedSecondaryKeys = computed(() => secondaryKeys.value.map((_, i) => maskedKey(secondaryKeys.value, i)))
+
+// Shift del alfabeto principal: solo si no es la mayúscula de la base
+// (en letras sería redundante; en números/símbolos sí aporta).
+function mainShift(k: LayoutKey | undefined): string {
+  if (!k?.shift) return ''
+  return k.shift === k.base.toUpperCase() ? '' : k.shift
+}
+
+/* ------------------------------------------------------------------
+ * Colores por estilo de tecla (spec §4)
+ * ------------------------------------------------------------------ */
+const KEY_STYLES: Record<KeycapMode, { key: string; fg: string; shadow: string; case: string; hi: string }> = {
+  white: { key: '#FFFFFF', fg: '#202b1d', shadow: '#c3cbb8', case: '#e4e7de', hi: 'rgba(255,255,255,0.9)' },
+  black: { key: '#2c2b26', fg: '#eef1ea', shadow: '#050504', case: '#161613', hi: 'rgba(255,255,255,0.12)' },
+  gray: { key: '#77736A', fg: '#FFFFFF', shadow: '#4E4B44', case: '#5a5650', hi: 'rgba(255,255,255,0.18)' },
+}
+
+const styleVars = computed(() => {
+  const s = KEY_STYLES[keycapMode.value]
+  return {
+    '--key-bg': s.key,
+    '--key-fg': s.fg,
+    '--key-shadow': s.shadow,
+    '--case-bg': s.case,
+    '--case-hi': s.hi,
+    '--second-color': secondaryColor.value,
+  }
+})
 </script>
 
 <template>
-  <div class="keyboard-preview">
-    <div class="alphabet-label">
-      {{ hasSecondary ? `${primaryLabel} · ${secondaryLabel}` : primaryLabel }}
-    </div>
+  <section class="keyboard-stage" aria-label="Preview" :style="styleVars">
+    <div class="stage-top">{{ alphabetSummary }}</div>
 
-    <div class="keyboard-viewport" ref="viewportEl">
-      <div
-        class="keyboard-sizer"
-        :style="{ width: `${FRAME_WIDTH * scale}px`, height: `${frameHeight * scale}px` }"
-      >
-        <div
-          class="keyboard-frame"
-          ref="frameEl"
-          :style="{ width: `${FRAME_WIDTH}px`, transform: `scale(${scale})` }"
-        >
+    <div class="keyboard-case">
+      <div class="rows">
+        <div v-for="(row, r) in rows" :key="r" class="row" :style="{ paddingLeft: row.indent }">
           <div
+            v-for="slot in row.keys"
+            :key="primaryKeys[slot.index]?.key_code || slot.index"
             class="key"
-            :class="[keycapMode, { locked: !isUnlocked(i) }]"
-            v-for="(k, i) in primaryKeys"
-            :key="k.key_code || i"
+            :class="{ locked: !isUnlocked(slot.index) }"
           >
-            <span class="corner shift" v-if="maskedPrimaryKeys[i]?.shift">{{ maskedPrimaryKeys[i]?.shift }}</span>
-            <span class="corner secondary-shift" v-if="maskedSecondaryKeys[i]?.shift" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.shift }}</span>
-            <span class="corner secondary" v-if="maskedSecondaryKeys[i]?.base" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.base }}</span>
-            <span class="center">{{ maskedPrimaryKeys[i]?.base }}</span>
-            <span class="corner altgr" v-if="maskedPrimaryKeys[i]?.altgr">{{ maskedPrimaryKeys[i]?.altgr }}</span>
-            <span class="corner secondary-altgr" v-if="maskedSecondaryKeys[i]?.altgr" :style="{ color: secondaryColor }">{{ maskedSecondaryKeys[i]?.altgr }}</span>
+            <span class="second" v-if="maskedSecondaryKeys[slot.index]?.base">{{ maskedSecondaryKeys[slot.index]?.base }}</span>
+            <span class="main">{{ maskedPrimaryKeys[slot.index]?.base }}</span>
+            <span class="main-shift" v-if="mainShift(maskedPrimaryKeys[slot.index])">{{ mainShift(maskedPrimaryKeys[slot.index]) }}</span>
+            <span class="altgr" v-if="maskedPrimaryKeys[slot.index]?.altgr">{{ maskedPrimaryKeys[slot.index]?.altgr }}</span>
+            <span class="altgr-shift" v-if="maskedPrimaryKeys[slot.index]?.altgr_shift">{{ maskedPrimaryKeys[slot.index]?.altgr_shift }}</span>
           </div>
         </div>
       </div>
     </div>
 
-    <p class="reference-note">Vista de referencia · no es el archivo final</p>
-  </div>
+    <p class="stage-note">14 mm keys in the final PDF · Scroll sideways on small screens</p>
+  </section>
 </template>
 
 <style scoped>
-.keyboard-preview {
-  background: var(--panel);
-  border: var(--border-component);
-  box-shadow: var(--preview-shadow);
-  border-radius: var(--r-xl);
-  width: var(--preview-width);
-  padding: 24px;
-  box-sizing: border-box;
-}
-
-.alphabet-label {
-  font-size: 0.75em;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  margin-bottom: 16px;
-  font-weight: 600;
-  text-align: center;
-}
-
-/* Recuadro del teclado: muestra el teclado entero escalado. Si no cabe
-   con teclas de al menos MIN_KEY_PX, hace scroll horizontal. */
-.keyboard-viewport {
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-radius: var(--r-lg);
+.keyboard-stage {
   background: var(--stage);
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Ocupa el tamaño ya escalado del frame (transform no cambia el layout). */
-.keyboard-sizer {
-  position: relative;
-  margin: 0 auto;
-}
-
-.keyboard-frame {
-  position: absolute;
-  top: 0;
-  left: 0;
+  border-radius: var(--r-stage);
+  padding: var(--stage-pad);
   display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: 10px;
-  padding: 16px;
-  box-sizing: border-box;
-  transform-origin: top left;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stage-top,
+.stage-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Carcasa: el plástico del teclado; su color sigue al estilo de tecla.
+   Si las teclas quedarían < 28px, hace scroll horizontal. */
+.keyboard-case {
+  overflow-x: auto;
+  background: var(--case-bg);
+  border-radius: 18px;
+  padding: 14px 14px 12px;
+  box-shadow: inset 0 1px 0 var(--case-hi), inset 0 -3px 6px rgba(0, 0, 0, 0.12), 0 6px 16px rgba(32, 43, 29, 0.14);
+  scrollbar-width: thin;
+  scrollbar-color: #d4dcc9 transparent;
+}
+
+.keyboard-case:hover { scrollbar-color: #c3ceb7 transparent; }
+.keyboard-case::-webkit-scrollbar { height: 8px; }
+.keyboard-case::-webkit-scrollbar-track { background: transparent; }
+.keyboard-case::-webkit-scrollbar-thumb { background: #d4dcc9; border-radius: 999px; border: 2px solid #dfe6d6; }
+.keyboard-case:hover::-webkit-scrollbar-thumb { background: #c3ceb7; box-shadow: inset 0 0 0 1px rgba(32, 43, 29, 0.08); }
+.keyboard-case::-webkit-scrollbar-thumb:active { background: #b4c0a7; }
+
+/* 14 huecos de tecla por fila + 13 gaps de 6px (= 78px).
+   min-width = 14 × 28px + 78px: por debajo, scroll horizontal. */
+.rows {
+  container-type: inline-size;
+  min-width: 470px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
 }
 
 .key {
-  width: 68px;
-  height: 68px;
-  padding: 5px;
-  border-radius: 11px;
+  --k: calc((100cqw - 78px) / 14);
+  flex: 0 0 var(--k);
+  aspect-ratio: 1;
+  background: var(--key-bg);
+  color: var(--key-fg);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 var(--key-shadow), 0 4px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 var(--case-hi);
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 600;
-  font-family: var(--font-body);
-  font-size: var(--preview-key-font-size);
-  box-shadow: 0 6px 14px rgba(0,0,0,0.14), 0 1px 2px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
-  border: 1px solid #eae6da;
-  position: relative;
-  flex-shrink: 0;
-  box-sizing: border-box;
+  line-height: 1;
   transition: filter 0.12s ease-out, opacity 0.12s ease-out;
 }
 
-/* Teclas fuera de la zona desbloqueada: además de mostrar un dato
-   rotado (ver maskedKey() en el script), se difuminan visualmente.
-   (El aspecto final se decide en la tarea 2.) */
+/* Tamaños proporcionales a la tecla (referencia: tecla de ~48px). */
+.main {
+  font-size: calc(var(--k) * 0.39);
+  font-weight: 600;
+  margin-top: calc(var(--k) * 0.06);
+}
+
+/* Solo el segundo alfabeto usa el color secundario. */
+.second {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: calc(var(--k) * 0.23);
+  font-weight: 700;
+  color: var(--second-color);
+}
+
+.main-shift {
+  position: absolute;
+  left: 5px;
+  bottom: 3px;
+  font-size: calc(var(--k) * 0.21);
+  font-weight: 600;
+}
+
+.altgr {
+  position: absolute;
+  right: 5px;
+  bottom: 3px;
+  font-size: calc(var(--k) * 0.21);
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.altgr-shift {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  font-size: calc(var(--k) * 0.19);
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+/* Teclas fuera de la zona desbloqueada (aspecto final: tarea 2). */
 .key.locked {
   filter: blur(3.4px);
   opacity: 0.6;
   pointer-events: none;
   user-select: none;
-}
-
-.key.white {
-  background: #fdfcf9;
-  color: var(--text-dark);
-}
-
-.key.black {
-  background: #1f1f1f;
-  color: #f0f0f0;
-  border-color: #000;
-  box-shadow: 0 6px 14px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.06);
-}
-
-.key.gray {
-  background: #d6d6d8;
-  color: #2a2a2a;
-  border-color: #b8b8ba;
-}
-
-.key.black .corner { color: #999; }
-.key.gray .corner { color: #6b6b6b; }
-
-.center {
-  font-size: 1.2em;
-}
-
-.corner {
-  position: absolute;
-  font-size: 0.6em;
-  font-weight: 400;
-  font-family: system-ui, sans-serif;
-  color: #999;
-}
-
-.corner.shift { top: 5px; left: 7px; }
-.corner.secondary-shift { top: 5px; left: 16px; }
-.corner.secondary { top: 5px; right: 7px; }
-.corner.altgr { bottom: 5px; right: 16px; padding: 2px 4px; background-color: rgba(0, 255, 255, 0); }
-.corner.secondary-altgr { bottom: 5px; right: 7px; }
-
-.corner.secondary {
-  top: 5px;
-  right: 7px;
-  font-size: 0.85em;
-  font-weight: 700;
-  font-family: var(--font-body);
-}
-
-.reference-note {
-  text-align: center;
-  font-size: 0.7em;
-  color: var(--text-muted);
-  margin-top: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 </style>
