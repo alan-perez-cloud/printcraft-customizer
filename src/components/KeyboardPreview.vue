@@ -98,13 +98,6 @@ function maskedKey(list: LayoutKey[], index: number): LayoutKey | undefined {
 const maskedPrimaryKeys = computed(() => primaryKeys.value.map((_, i) => maskedKey(primaryKeys.value, i)))
 const maskedSecondaryKeys = computed(() => secondaryKeys.value.map((_, i) => maskedKey(secondaryKeys.value, i)))
 
-// Shift del alfabeto principal: solo si no es la mayúscula de la base
-// (en letras sería redundante; en números/símbolos sí aporta).
-function mainShift(k: LayoutKey | undefined): string {
-  if (!k?.shift) return ''
-  return k.shift === k.base.toUpperCase() ? '' : k.shift
-}
-
 /* ------------------------------------------------------------------
  * Líneas de seguridad tipo billete: 16 ondas senoidales (spec §4).
  * ------------------------------------------------------------------ */
@@ -155,11 +148,15 @@ const styleVars = computed(() => {
         <div v-for="(row, r) in rows" :key="r" class="row" :style="{ paddingLeft: row.indent }">
           <template v-for="slot in row.keys" :key="primaryKeys[slot.index]?.key_code || slot.index">
             <div v-if="isUnlocked(slot.index)" class="key">
-              <span class="second" v-if="maskedSecondaryKeys[slot.index]?.base">{{ maskedSecondaryKeys[slot.index]?.base }}</span>
+              <!-- Posiciones como en main: centro = base principal; arriba izq. = shift principal
+                   y a su derecha shift secundario; arriba der. = base secundario; abajo der. =
+                   AltGr principal y a su izquierda AltGr secundario. -->
+              <span class="corner shift" v-if="maskedPrimaryKeys[slot.index]?.shift">{{ maskedPrimaryKeys[slot.index]?.shift }}</span>
+              <span class="corner secondary-shift second-color" v-if="maskedSecondaryKeys[slot.index]?.shift">{{ maskedSecondaryKeys[slot.index]?.shift }}</span>
+              <span class="corner secondary second-color" v-if="maskedSecondaryKeys[slot.index]?.base">{{ maskedSecondaryKeys[slot.index]?.base }}</span>
               <span class="main">{{ maskedPrimaryKeys[slot.index]?.base }}</span>
-              <span class="main-shift" v-if="mainShift(maskedPrimaryKeys[slot.index])">{{ mainShift(maskedPrimaryKeys[slot.index]) }}</span>
-              <span class="altgr" v-if="maskedPrimaryKeys[slot.index]?.altgr">{{ maskedPrimaryKeys[slot.index]?.altgr }}</span>
-              <span class="altgr-shift" v-if="maskedPrimaryKeys[slot.index]?.altgr_shift">{{ maskedPrimaryKeys[slot.index]?.altgr_shift }}</span>
+              <span class="corner altgr" v-if="maskedPrimaryKeys[slot.index]?.altgr">{{ maskedPrimaryKeys[slot.index]?.altgr }}</span>
+              <span class="corner secondary-altgr second-color" v-if="maskedSecondaryKeys[slot.index]?.altgr">{{ maskedSecondaryKeys[slot.index]?.altgr }}</span>
             </div>
             <!-- Bloqueada: solo el carácter principal rotado, sin segundo alfabeto ni AltGr. -->
             <div v-else class="key locked" aria-hidden="true">
@@ -270,48 +267,32 @@ const styleVars = computed(() => {
   line-height: 1;
 }
 
-/* Tamaños proporcionales a la tecla (referencia: tecla de ~48px). */
+/* Tamaños proporcionales a la tecla. Posiciones = las de main (tecla de
+   56px: 5px arriba/abajo, 7px y 16px a los lados), escaladas con --k. */
 .main {
   font-size: calc(var(--k) * 0.39);
   font-weight: 600;
-  margin-top: calc(var(--k) * 0.06);
+}
+
+.corner {
+  position: absolute;
+  font-size: calc(var(--k) * 0.21);
+  font-weight: 600;
 }
 
 /* Solo el segundo alfabeto usa el color secundario. */
-.second {
-  position: absolute;
-  top: 3px;
-  left: 5px;
+.second-color { color: var(--second-color); }
+
+.corner.shift { top: calc(var(--k) * 0.09); left: calc(var(--k) * 0.125); }
+.corner.secondary-shift { top: calc(var(--k) * 0.09); left: calc(var(--k) * 0.285); }
+.corner.secondary {
+  top: calc(var(--k) * 0.09);
+  right: calc(var(--k) * 0.125);
   font-size: calc(var(--k) * 0.23);
   font-weight: 700;
-  color: var(--second-color);
 }
-
-.main-shift {
-  position: absolute;
-  left: 5px;
-  bottom: 3px;
-  font-size: calc(var(--k) * 0.21);
-  font-weight: 600;
-}
-
-.altgr {
-  position: absolute;
-  right: 5px;
-  bottom: 3px;
-  font-size: calc(var(--k) * 0.21);
-  font-weight: 600;
-  opacity: 0.75;
-}
-
-.altgr-shift {
-  position: absolute;
-  right: 5px;
-  top: 4px;
-  font-size: calc(var(--k) * 0.19);
-  font-weight: 600;
-  opacity: 0.6;
-}
+.corner.altgr { bottom: calc(var(--k) * 0.09); right: calc(var(--k) * 0.125); opacity: 0.75; }
+.corner.secondary-altgr { bottom: calc(var(--k) * 0.09); right: calc(var(--k) * 0.285); opacity: 0.75; }
 
 /* Tecla bloqueada: carácter principal que va cambiando, en acento, con
    borde fino. Sin difuminado. */
