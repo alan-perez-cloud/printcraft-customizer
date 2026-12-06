@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env
+
+# Referencias de diseño locales (no se suben)
+design/
