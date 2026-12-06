@@ -5,7 +5,7 @@ import { PRICES, useCustomizationStore, type ProductType } from '../stores/custo
 import { useAuthStore } from '../stores/auth'
 
 const store = useCustomizationStore()
-const { alphabetSummary, keycapLabel, hasSecondary, secondaryColor, designConfig } = storeToRefs(store)
+const { alphabetSummary, keycapLabel, hasSecondary, secondaryColor, secondaryColorName, designConfig } = storeToRefs(store)
 const auth = useAuthStore()
 
 const selectedProduct = ref<ProductType>('pdf')
@@ -29,7 +29,6 @@ const price = computed(() => PRICES[selectedProduct.value])
 const DISPLAY_PRICES: Record<ProductType, number> = { pdf: 4.99, print: 18 }
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 const formatPrice = (type: ProductType) => eur.format(DISPLAY_PRICES[type])
-const isDefaultColor = computed(() => secondaryColor.value === store.defaultSecondaryColor)
 const ctaLabel = computed(() =>
   status.value === 'loading'
     ? 'Procesando…'
@@ -93,7 +92,7 @@ async function placeOrder() {
         <span class="summary-label">Color secundario</span>
         <span class="summary-value color-value">
           <span class="swatch" :style="{ background: secondaryColor }"></span>
-          {{ isDefaultColor ? 'Por defecto' : 'Personalizado' }}
+          {{ secondaryColorName }}
         </span>
       </li>
     </ul>

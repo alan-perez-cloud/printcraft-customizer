@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useCustomizationStore } from '../stores/customization'
+import { useCustomizationStore, KEY_STYLES, type KeycapMode } from '../stores/customization'
 
 const store = useCustomizationStore()
 const {
   dualAlphabet,
   primaryAlphabet,
   secondaryAlphabet,
-  defaultSecondaryColor,
-  secondaryColor,
+  secondaryColorChoice,
+  secondaryColorOptions,
+  secondaryColorName,
   keycapMode,
   secondaryOptions,
   alphabets,
@@ -19,256 +20,227 @@ onMounted(() => {
   store.fetchAlphabets()
 })
 
+const modes = [
+  { value: false, label: 'One' },
+  { value: true, label: 'Two' },
+]
 
+const keyStyles: { id: KeycapMode; label: string }[] = [
+  { id: 'white', label: 'Light' },
+  { id: 'black', label: 'Dark' },
+  { id: 'gray', label: 'Gray' },
+]
 </script>
 
 <template>
   <div class="controls-panel">
-    <div class="control-group">
-      <label class="field-label">Alfabetos</label>
-      <div class="segmented">
-        <div class="segment-thumb" :class="{ 'is-second': dualAlphabet }"></div>
+    <div class="group">
+      <span class="group-label" id="alphabet-count">How many alphabets?</span>
+      <div class="segmented" role="group" aria-labelledby="alphabet-count">
         <button
+          v-for="m in modes"
+          :key="m.label"
           type="button"
           class="segment"
-          :class="{ active: !dualAlphabet }"
-          @click="dualAlphabet = false"
-        >Uno</button>
-        <button
-          type="button"
-          class="segment"
-          :class="{ active: dualAlphabet }"
-          @click="dualAlphabet = true"
-        >Dos</button>
+          :class="{ active: dualAlphabet === m.value }"
+          :aria-pressed="dualAlphabet === m.value"
+          @click="dualAlphabet = m.value"
+        >{{ m.label }}</button>
       </div>
     </div>
 
-    <div class="control-group">
-      <label class="field-label">Alfabeto principal</label>
-      <select v-model="primaryAlphabet" class="select-field">
+    <div class="group group-tight">
+      <label for="main-alphabet" class="group-label">Main alphabet</label>
+      <select id="main-alphabet" v-model="primaryAlphabet" class="select-field">
         <option v-for="a in alphabets" :key="a.value" :value="a.value">{{ a.label }}</option>
       </select>
     </div>
 
-    <div class="control-group">
-      <label class="field-label">Alfabeto secundario</label>
-      <div class="secondary-row">
-        <select v-model="secondaryAlphabet" class="select-field secondary-select" :disabled="!dualAlphabet">
-          <option value="">—</option>
-          <option v-for="a in secondaryOptions" :key="a.value" :value="a.value">{{ a.label }}</option>
-        </select>
+    <div class="group group-tight" v-if="dualAlphabet">
+      <label for="second-alphabet" class="group-label">Second alphabet</label>
+      <select id="second-alphabet" v-model="secondaryAlphabet" class="select-field">
+        <option v-for="a in secondaryOptions" :key="a.value" :value="a.value">{{ a.label }}</option>
+      </select>
 
+      <span class="color-label">Second alphabet color <span class="color-name">· {{ secondaryColorName }}</span></span>
+      <div class="swatches">
         <button
+          v-for="c in secondaryColorOptions"
+          :key="String(c.id)"
           type="button"
-          class="color-circle default"
-          :class="{ active: secondaryColor === defaultSecondaryColor }"
-          :style="{ background: defaultSecondaryColor }"
-          :disabled="!dualAlphabet"
-          title="Color por defecto"
-          @click="store.resetSecondaryColor"
-        ></button>
-
-        <label
-          class="color-circle custom"
-          :class="{ active: secondaryColor !== defaultSecondaryColor, 'is-disabled': !dualAlphabet }"
-          title="Personalizar color"
-        >
-          <input type="color" v-model="secondaryColor" class="color-input-hidden" :disabled="!dualAlphabet" />
-        </label>
+          class="swatch"
+          :class="{ active: secondaryColorChoice === c.id }"
+          :style="{ background: KEY_STYLES[keycapMode].key, color: c.hex }"
+          :aria-label="c.name"
+          :aria-pressed="secondaryColorChoice === c.id"
+          :title="c.name"
+          @click="secondaryColorChoice = c.id"
+        >{{ c.id === 'same' ? '=' : 'Q' }}</button>
       </div>
     </div>
 
-    <div class="control-group">
-      <label class="field-label">Estilo de tecla</label>
-      <div class="mode-buttons">
+    <div class="group">
+      <span class="group-label" id="key-style">Key style</span>
+      <div class="styles" role="group" aria-labelledby="key-style">
         <button
-  v-for="mode in ['white', 'black', 'gray']"
-  :key="mode"
-  :class="['mode-btn', mode, { active: keycapMode === mode }]"
-  @click="keycapMode = mode as any"
->
-  {{ mode === 'black' ? 'A' : 'A' }}
-</button>
+          v-for="s in keyStyles"
+          :key="s.id"
+          type="button"
+          class="style-card"
+          :class="{ active: keycapMode === s.id }"
+          :aria-pressed="keycapMode === s.id"
+          @click="keycapMode = s.id"
+        >
+          <span
+            class="style-sample"
+            :style="{ background: KEY_STYLES[s.id].key, color: KEY_STYLES[s.id].fg, boxShadow: `0 2px 0 ${KEY_STYLES[s.id].shadow}` }"
+          >Ж</span>
+          <span class="style-label">{{ s.label }}</span>
+        </button>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-
-.mode-btn.black {
-  color: white;
-}
-/* Panel 1 — variables en theme.css bajo "PANEL 1 — Controles de alfabeto" */
 .controls-panel {
   background: var(--panel);
-  border: var(--border-component);
-  box-shadow: var(--controls-shadow);  /* cambiar  */ 
-  border-radius: var(--r-xl);
-  font-size: var(--controls-font-size);
-  font-family: var(--font-body);
-  padding: var(--padding-component);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-card);
+  padding: var(--card-pad);
   display: flex;
   flex-direction: column;
   gap: 22px;
-  width: var(--controls-width);
+  box-shadow: var(--shadow-card);
 }
 
-.control-group {
+.group {
   display: flex;
   flex-direction: column;
+  gap: 10px;
+}
+
+.group-tight {
   gap: 8px;
 }
 
-.field-label {
-  font-family: var(--font-display-family);
-  font-size: var(--font-size);
-  color: var(--ink);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+.group-label {
+  font-size: 14px;
   font-weight: 600;
 }
 
+/* Selector One / Two */
 .segmented {
-  position: relative;
-  display: flex;
-  background: #ece7da;
-  border-radius: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--segment-bg);
   padding: 4px;
-  gap: 4px;
-}
-
-.segment-thumb {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: calc(50% - 6px);
-  height: calc(100% - 8px);
-  background: #fdfcf9;
-  border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: transform;
-}
-
-.segment-thumb.is-second {
-  transform: translateX(calc(100% + 4px));
+  border-radius: var(--r-pill);
 }
 
 .segment {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  border: none;
-  background: transparent;
-  border-radius: 10px;
-  padding: 9px 0;
-  font-size: 0.85em;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 12px;
+  font-size: 15px;
   font-weight: 600;
-  color: #a39a85;
   cursor: pointer;
-  font-family: inherit;
-  transition: color 0.2s;
+  background: transparent;
+  color: var(--ink);
+  transition: background 0.15s, color 0.15s;
 }
 
 .segment.active {
-  color: #2a2a2a;
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
 .select-field {
-  padding: 10px 12px;
-  border-radius: 14px;
-  border: 1px solid #eae6da;
-  background: #fff;
-  font-size: 0.9em;
-  color: #2a2a2a;
-  font-family: inherit;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a39a85' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
+  font-size: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-input);
+  background: var(--field-bg);
+  color: var(--ink);
+  width: 100%;
 }
 
-.select-field:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.color-label {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
 }
 
-.secondary-row {
+.color-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Muestras = mini teclas con una "Q" del color */
+.swatches {
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.swatch {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-input);
+  border: 1px solid var(--border);
+  box-shadow: 0 0 0 2px transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  padding: 0;
+  transition: box-shadow 0.15s;
+}
+
+.swatch.active {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Estilo de tecla */
+.styles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.style-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-input);
+  padding: 10px;
+  background: var(--field-bg);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
 }
 
-.secondary-select {
-  flex: 1;
-  min-width: 0;
+.style-card.active {
+  border: 2px solid var(--ink);
+  padding: 9px;
 }
 
-.color-circle {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px solid #eae6da;
-  cursor: pointer;
-  flex-shrink: 0;
-  padding: 0;
-  position: relative;
-  overflow: hidden;
-  display: block;
-  transition: border-color 0.15s, transform 0.12s;
-}
-
-.color-circle:hover:not(:disabled):not(.is-disabled) {
-  transform: scale(1.06);
-}
-
-.color-circle:disabled,
-.color-circle.is-disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-.color-circle.custom {
-  background: conic-gradient(from 180deg, #ff6161, #ffd35f, #7fe38a, #5fc6ff, #7a7dff, #e070e0, #ff6161);
-  border-color: transparent;
-}
-
-.color-circle.active {
-  border-color: #c17a3d;
-}
-
-.color-input-hidden {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  padding: 0;
-  border: none;
-}
-
-.mode-buttons {
+.style-sample {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
 }
 
-.mode-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  cursor: pointer;
-  border: 2px solid transparent;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.mode-btn.white { background: #fdfcf9; }
-.mode-btn.black { background: #2a2a2a; }
-.mode-btn.gray { background: #8a8a85; }
-
-.mode-btn.active {
-  border-color: #c17a3d;
+.style-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
 }
 </style>

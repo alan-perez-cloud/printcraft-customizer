@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useCustomizationStore, fetchLayout, type LayoutKey, type KeycapMode } from '../stores/customization'
+import { useCustomizationStore, fetchLayout, KEY_STYLES, type LayoutKey } from '../stores/customization'
 
 const store = useCustomizationStore()
 const { primaryAlphabet, secondaryAlphabet, hasSecondary, alphabetSummary, secondaryColor, keycapMode } = storeToRefs(store)
@@ -93,15 +93,7 @@ function mainShift(k: LayoutKey | undefined): string {
   return k.shift === k.base.toUpperCase() ? '' : k.shift
 }
 
-/* ------------------------------------------------------------------
- * Colores por estilo de tecla (spec §4)
- * ------------------------------------------------------------------ */
-const KEY_STYLES: Record<KeycapMode, { key: string; fg: string; shadow: string; case: string; hi: string }> = {
-  white: { key: '#FFFFFF', fg: '#202b1d', shadow: '#c3cbb8', case: '#e4e7de', hi: 'rgba(255,255,255,0.9)' },
-  black: { key: '#2c2b26', fg: '#eef1ea', shadow: '#050504', case: '#161613', hi: 'rgba(255,255,255,0.12)' },
-  gray: { key: '#77736A', fg: '#FFFFFF', shadow: '#4E4B44', case: '#5a5650', hi: 'rgba(255,255,255,0.18)' },
-}
-
+// Colores por estilo de tecla: KEY_STYLES en el store (spec §4).
 const styleVars = computed(() => {
   const s = KEY_STYLES[keycapMode.value]
   return {
