@@ -51,7 +51,7 @@ async function placeOrder() {
       headers: { 'Content-Type': 'application/json', ...authHeaders },
       body: JSON.stringify({ config: designConfig.value }),
     })
-    if (!designRes.ok) throw new Error('No se pudo guardar el diseño')
+    if (!designRes.ok) throw new Error('Could not save your design')
     const design = await designRes.json()
 
     const orderRes = await fetch(`${API_BASE}/api/v1/orders`, {
@@ -64,14 +64,14 @@ async function placeOrder() {
         guest_token: crypto.randomUUID(),
       }),
     })
-    if (!orderRes.ok) throw new Error('No se pudo crear el pedido')
+    if (!orderRes.ok) throw new Error('Could not create your order')
     const order = await orderRes.json()
 
-    if (!order.checkout_url) throw new Error('No se pudo generar el pago')
+    if (!order.checkout_url) throw new Error('Could not start checkout')
     window.location.href = order.checkout_url
   } catch (err) {
     status.value = 'error'
-    errorMessage.value = err instanceof Error ? err.message : 'Algo salió mal'
+    errorMessage.value = err instanceof Error ? err.message : 'Something went wrong'
   }
 }
 </script>

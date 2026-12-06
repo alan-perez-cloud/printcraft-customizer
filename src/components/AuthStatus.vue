@@ -20,7 +20,7 @@ async function submit() {
     }
     showModal.value = false
   } catch (e: any) {
-    error.value = e.message || 'Error al procesar'
+    error.value = e.message || 'Something went wrong'
   }
 }
 </script>
@@ -36,14 +36,14 @@ async function submit() {
 
     <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
       <div class="modal">
-        <h3>{{ isRegisterMode ? 'Crear cuenta' : 'Iniciar sesión' }}</h3>
-        <input v-if="isRegisterMode" v-model="fullName" placeholder="Nombre" />
+        <h3>{{ isRegisterMode ? 'Create account' : 'Sign in' }}</h3>
+        <input v-if="isRegisterMode" v-model="fullName" placeholder="Name" />
         <input v-model="email" placeholder="Email" type="email" />
-        <input v-model="password" placeholder="Contraseña" type="password" />
+        <input v-model="password" placeholder="Password" type="password" />
         <p v-if="error" class="error">{{ error }}</p>
-        <button @click="submit">{{ isRegisterMode ? 'Registrarme' : 'Entrar' }}</button>
+        <button @click="submit">{{ isRegisterMode ? 'Sign up' : 'Sign in' }}</button>
         <p class="switch" @click="isRegisterMode = !isRegisterMode">
-          {{ isRegisterMode ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate' }}
+          {{ isRegisterMode ? 'Already have an account? Sign in' : 'No account yet? Sign up' }}
         </p>
       </div>
     </div>

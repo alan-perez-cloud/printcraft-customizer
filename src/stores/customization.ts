@@ -6,7 +6,19 @@ export type ProductType = 'pdf' | 'print'
 
 export interface AlphabetOption {
   value: string
-  label: string
+  label: string // en el select: "Russian · ЙЦУКЕН"
+  short: string // en resúmenes: "Russian", "English (QWERTY)"
+}
+
+// Nombres en inglés de los alfabetos que devuelve la API.
+const ALPHABET_NAMES: Record<string, { label: string; short: string }> = {
+  russian: { label: 'Russian · ЙЦУКЕН', short: 'Russian' },
+  hangul: { label: 'Korean · Hangul', short: 'Korean' },
+  hiragana: { label: 'Japanese · Hiragana', short: 'Japanese' },
+  cangjie: { label: 'Chinese · Cangjie', short: 'Chinese' },
+  qwertz_de: { label: 'German · QWERTZ', short: 'German (QWERTZ)' },
+  azerty_fr: { label: 'French · AZERTY', short: 'French (AZERTY)' },
+  qwerty_us: { label: 'English · QWERTY US', short: 'English (QWERTY)' },
 }
 
 function formatLabel(name: string): string {
@@ -14,6 +26,11 @@ function formatLabel(name: string): string {
     .split('_')
     .map(w => w.charAt(0).toUpperCase() + w.slice(1))
     .join(' ')
+}
+
+function toOption(name: string): AlphabetOption {
+  const known = ALPHABET_NAMES[name]
+  return known ? { value: name, ...known } : { value: name, label: formatLabel(name), short: formatLabel(name) }
 }
 
 const KEYCAP_LABELS: Record<KeycapMode, string> = {
@@ -72,7 +89,7 @@ export const useCustomizationStore = defineStore('customization', () => {
     const res = await fetch(`${API_BASE}/api/v1/alphabets`)
     if (!res.ok) return
     const names: string[] = await res.json()
-    alphabets.value = names.map(name => ({ value: name, label: formatLabel(name) }))
+    alphabets.value = names.map(toOption)
     if (!primaryAlphabet.value && alphabets.value.length > 0) {
       primaryAlphabet.value = alphabets.value[0].value
     }
@@ -120,10 +137,10 @@ export const useCustomizationStore = defineStore('customization', () => {
   })
 
   const primaryLabel = computed(
-    () => alphabets.value.find(a => a.value === primaryAlphabet.value)?.label ?? primaryAlphabet.value
+    () => alphabets.value.find(a => a.value === primaryAlphabet.value)?.short ?? primaryAlphabet.value
   )
   const secondaryLabel = computed(
-    () => alphabets.value.find(a => a.value === secondaryAlphabet.value)?.label ?? ''
+    () => alphabets.value.find(a => a.value === secondaryAlphabet.value)?.short ?? ''
   )
   const keycapLabel = computed(() => KEYCAP_LABELS[keycapMode.value])
 
