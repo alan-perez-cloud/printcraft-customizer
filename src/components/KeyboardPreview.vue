@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useCustomizationStore, fetchLayout, KEY_STYLES, type LayoutKey } from '../stores/customization'
 
@@ -11,7 +11,8 @@ const secondaryKeys = ref<LayoutKey[]>([])
 
 // Cuando la tecla queda fuera de la zona desbloqueada, se muestra el
 // carácter de OTRA tecla del mismo alfabeto (rotación sin puntos fijos)
-// en vez del real. fakeOffset se re-sortea cada vez que se cargan datos.
+// en vez del real. fakeOffset se re-sortea al cargar datos y, para el
+// efecto "shuffling", cada SHUFFLE_MS (salvo prefers-reduced-motion).
 const fakeOffset = ref(1)
 function randomizeFakeOffset(length: number) {
   fakeOffset.value = length > 1 ? 1 + Math.floor(Math.random() * (length - 1)) : 0
@@ -26,11 +27,20 @@ async function loadKeys() {
 onMounted(loadKeys)
 watch([primaryAlphabet, secondaryAlphabet, hasSecondary], loadKeys)
 
+const SHUFFLE_MS = 900
+let shuffleTimer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!reduced) shuffleTimer = setInterval(() => randomizeFakeOffset(primaryKeys.value.length), SHUFFLE_MS)
+})
+onBeforeUnmount(() => clearInterval(shuffleTimer))
+
 /* ------------------------------------------------------------------
  * Filas del teclado
  * ------------------------------------------------------------------
- * Los layouts traen 47 teclas en orden (k0…k46): 13 + 13 + 11 + 10.
- * Si un layout trae más, las sobrantes forman una fila extra.
+ * Los layouts traen ~47 teclas en orden (k0…): 13 + 13 + 11 + 10.
+ * Si un layout trae más (p. ej. ISO con tecla extra junto a Shift),
+ * las sobrantes van a la última fila (caben hasta 14).
  * ------------------------------------------------------------------ */
 const ROW_SIZES = [13, 13, 11, 10]
 const ROW_INDENTS = ['0%', '5%', '7%', '10%']
@@ -41,11 +51,12 @@ const rows = computed(() => {
   const out: { indent: string; keys: RowSlot[] }[] = []
   let start = 0
   const total = primaryKeys.value.length
-  for (let r = 0; start < total; r++) {
-    const size = ROW_SIZES[r] ?? total - start
+  for (let r = 0; r < ROW_SIZES.length && start < total; r++) {
+    const size = r === ROW_SIZES.length - 1 ? total - start : ROW_SIZES[r]
     const keys: RowSlot[] = []
     for (let c = 0; c < size && start + c < total; c++) keys.push({ index: start + c, col: c })
-    out.push({ indent: ROW_INDENTS[r] ?? '0%', keys })
+    // Una fila larga (12+ teclas) no cabe con sangría completa.
+    out.push({ indent: keys.length > 11 ? '2%' : ROW_INDENTS[r], keys })
     start += size
   }
   return out
@@ -56,7 +67,8 @@ const rows = computed(() => {
  * ------------------------------------------------------------------
  * Solo las teclas de una zona fija arriba a la izquierda (UNLOCK_ROWS
  * filas × UNLOCK_COLS columnas) muestran su carácter real. Las demás
- * muestran el de otra tecla (maskedKey) y llevan .locked.
+ * muestran solo un carácter principal de otra tecla (maskedKey), que
+ * cambia cada SHUFFLE_MS, y llevan .locked.
  *
  * NIVEL 2 (pendiente, requiere backend): esto sigue siendo una cortina
  * — el layout completo real ya llegó al navegador en primaryKeys/
@@ -93,9 +105,24 @@ function mainShift(k: LayoutKey | undefined): string {
   return k.shift === k.base.toUpperCase() ? '' : k.shift
 }
 
+/* ------------------------------------------------------------------
+ * Líneas de seguridad tipo billete: 16 ondas senoidales (spec §4).
+ * ------------------------------------------------------------------ */
+const WAVES = Array.from({ length: 16 }, (_, w) => {
+  const y = 6 + w * 10
+  const a = 5 + (w % 3) * 3
+  const ph = w * 0.7
+  let d = ''
+  for (let x = 0; x <= 400; x += 10) d += `${x ? ' L' : 'M'}${x} ${(y + Math.sin(x / 26 + ph) * a).toFixed(1)}`
+  return { d, odd: w % 2 === 1 }
+})
+
+const isLight = computed(() => keycapMode.value === 'white')
+
 // Colores por estilo de tecla: KEY_STYLES en el store (spec §4).
 const styleVars = computed(() => {
   const s = KEY_STYLES[keycapMode.value]
+  const light = isLight.value
   return {
     '--key-bg': s.key,
     '--key-fg': s.fg,
@@ -103,34 +130,52 @@ const styleVars = computed(() => {
     '--case-bg': s.case,
     '--case-hi': s.hi,
     '--second-color': secondaryColor.value,
+    '--locked-fg': light ? '#2f4a34' : '#b8f5c9',
+    '--locked-border': light ? 'rgba(47,74,52,0.45)' : 'rgba(184,245,201,0.45)',
+    '--wave-a': light ? 'rgba(47,74,52,0.18)' : 'rgba(184,245,201,0.2)',
+    '--wave-b': light ? 'rgba(196,22,108,0.16)' : 'rgba(255,122,180,0.22)',
+    '--seal-bg': light ? 'rgba(246,248,243,0.94)' : 'rgba(22,22,19,0.85)',
+    '--seal-fg': light ? '#2f4a34' : '#b8f5c9',
   }
 })
 </script>
 
 <template>
   <section class="keyboard-stage" aria-label="Preview" :style="styleVars">
-    <div class="stage-top">{{ alphabetSummary }}</div>
+    <div class="stage-top">
+      <span>{{ alphabetSummary }}</span>
+      <span class="badge">
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></svg>
+        Reference image · protected preview
+      </span>
+    </div>
 
     <div class="keyboard-case">
       <div class="rows">
         <div v-for="(row, r) in rows" :key="r" class="row" :style="{ paddingLeft: row.indent }">
-          <div
-            v-for="slot in row.keys"
-            :key="primaryKeys[slot.index]?.key_code || slot.index"
-            class="key"
-            :class="{ locked: !isUnlocked(slot.index) }"
-          >
-            <span class="second" v-if="maskedSecondaryKeys[slot.index]?.base">{{ maskedSecondaryKeys[slot.index]?.base }}</span>
-            <span class="main">{{ maskedPrimaryKeys[slot.index]?.base }}</span>
-            <span class="main-shift" v-if="mainShift(maskedPrimaryKeys[slot.index])">{{ mainShift(maskedPrimaryKeys[slot.index]) }}</span>
-            <span class="altgr" v-if="maskedPrimaryKeys[slot.index]?.altgr">{{ maskedPrimaryKeys[slot.index]?.altgr }}</span>
-            <span class="altgr-shift" v-if="maskedPrimaryKeys[slot.index]?.altgr_shift">{{ maskedPrimaryKeys[slot.index]?.altgr_shift }}</span>
-          </div>
+          <template v-for="slot in row.keys" :key="primaryKeys[slot.index]?.key_code || slot.index">
+            <div v-if="isUnlocked(slot.index)" class="key">
+              <span class="second" v-if="maskedSecondaryKeys[slot.index]?.base">{{ maskedSecondaryKeys[slot.index]?.base }}</span>
+              <span class="main">{{ maskedPrimaryKeys[slot.index]?.base }}</span>
+              <span class="main-shift" v-if="mainShift(maskedPrimaryKeys[slot.index])">{{ mainShift(maskedPrimaryKeys[slot.index]) }}</span>
+              <span class="altgr" v-if="maskedPrimaryKeys[slot.index]?.altgr">{{ maskedPrimaryKeys[slot.index]?.altgr }}</span>
+              <span class="altgr-shift" v-if="maskedPrimaryKeys[slot.index]?.altgr_shift">{{ maskedPrimaryKeys[slot.index]?.altgr_shift }}</span>
+            </div>
+            <!-- Bloqueada: solo el carácter principal rotado, sin segundo alfabeto ni AltGr. -->
+            <div v-else class="key locked" aria-hidden="true">
+              <span class="main">{{ maskedPrimaryKeys[slot.index]?.base }}</span>
+            </div>
+          </template>
         </div>
+
+        <svg class="security-lines" aria-hidden="true" viewBox="0 0 400 160" preserveAspectRatio="none">
+          <path v-for="(w, i) in WAVES" :key="i" :d="w.d" fill="none" :stroke="w.odd ? 'var(--wave-b)' : 'var(--wave-a)'" stroke-width="0.55" />
+        </svg>
+        <span class="seal" aria-hidden="true">SECURE PREVIEW</span>
       </div>
     </div>
 
-    <p class="stage-note">14 mm keys in the final PDF · Scroll sideways on small screens</p>
+    <p class="stage-note">Shuffling keys and security lines are only in this preview · Your PDF is clean and complete · 14 mm keys in the final PDF · Scroll sideways on small screens</p>
   </section>
 </template>
 
@@ -144,7 +189,30 @@ const styleVars = computed(() => {
   gap: 12px;
 }
 
-.stage-top,
+.stage-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(47, 74, 52, 0.08);
+  border: 1px solid rgba(47, 74, 52, 0.2);
+  border-radius: var(--r-pill);
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
 .stage-note {
   margin: 0;
   font-size: 12px;
@@ -173,6 +241,7 @@ const styleVars = computed(() => {
 /* 14 huecos de tecla por fila + 13 gaps de 6px (= 78px).
    min-width = 14 × 28px + 78px: por debajo, scroll horizontal. */
 .rows {
+  position: relative;
   container-type: inline-size;
   min-width: 470px;
   display: flex;
@@ -194,11 +263,11 @@ const styleVars = computed(() => {
   border-radius: 8px;
   box-shadow: 0 3px 0 var(--key-shadow), 0 4px 6px rgba(0, 0, 0, 0.18), inset 0 1px 0 var(--case-hi);
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
-  transition: filter 0.12s ease-out, opacity 0.12s ease-out;
 }
 
 /* Tamaños proporcionales a la tecla (referencia: tecla de ~48px). */
@@ -244,11 +313,39 @@ const styleVars = computed(() => {
   opacity: 0.6;
 }
 
-/* Teclas fuera de la zona desbloqueada (aspecto final: tarea 2). */
+/* Tecla bloqueada: carácter principal que va cambiando, en acento, con
+   borde fino. Sin difuminado. */
 .key.locked {
-  filter: blur(3.4px);
-  opacity: 0.6;
-  pointer-events: none;
+  color: var(--locked-fg);
+  border: 1px solid var(--locked-border);
   user-select: none;
+}
+
+/* Ondas encima de las teclas; se desplazan con ellas al hacer scroll. */
+.security-lines {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.seal {
+  position: absolute;
+  right: 2px;
+  bottom: -2px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  background: var(--seal-bg);
+  border: 1px solid rgba(47, 74, 52, 0.3);
+  border-radius: var(--r-pill);
+  padding: 3px 9px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--seal-fg);
+  pointer-events: none;
 }
 </style>
