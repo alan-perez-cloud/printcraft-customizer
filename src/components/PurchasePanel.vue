@@ -16,23 +16,24 @@ const errorMessage = ref('')
 const PRINT_ENABLED = false
 
 const allProducts: { type: ProductType; title: string; description: string }[] = [
-  { type: 'pdf', title: 'PDF digital', description: 'Descarga el archivo listo para imprimir en casa.' },
-  { type: 'print', title: 'Impresión bajo demanda', description: 'Te lo enviamos ya impreso y recortado, listo para pegar.' },
+  { type: 'pdf', title: 'Digital PDF', description: 'Download a print-ready file and print it at home.' },
+  { type: 'print', title: 'Printed stickers', description: 'We ship them printed and cut, ready to stick.' },
 ]
 
 const products = allProducts.filter(p => PRINT_ENABLED || p.type !== 'print')
+const selectedTitle = computed(() => allProducts.find(p => p.type === selectedProduct.value)?.title ?? '')
 
 const price = computed(() => PRICES[selectedProduct.value])
 
-// Precio que ve el cliente (el cobro real lo fija Lemon Squeezy: 4,99 €).
+// Precio que ve el cliente (el cobro real lo fija Lemon Squeezy: €4.99).
 // PRICES se envía a la API como amount, por eso no se toca aquí.
 const DISPLAY_PRICES: Record<ProductType, number> = { pdf: 4.99, print: 18 }
-const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
+const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
 const formatPrice = (type: ProductType) => eur.format(DISPLAY_PRICES[type])
 const ctaLabel = computed(() =>
   status.value === 'loading'
-    ? 'Procesando…'
-    : `${selectedProduct.value === 'pdf' ? 'Comprar PDF' : 'Pedir impreso'} · ${formatPrice(selectedProduct.value)}`
+    ? 'Processing…'
+    : `${selectedProduct.value === 'pdf' ? 'Buy PDF' : 'Order prints'} · ${formatPrice(selectedProduct.value)}`
 )
 
 // API_BASE / el header de auth son un supuesto: ajústalo si tu cliente real
@@ -77,217 +78,165 @@ async function placeOrder() {
 
 <template>
   <div class="purchase-panel">
-    <h2 class="panel-title">Tu pedido</h2>
-
-    <ul class="summary-list">
-      <li class="summary-row">
-        <span class="summary-label">Alfabeto</span>
-        <span class="summary-value">{{ alphabetSummary }}</span>
-      </li>
-      <li class="summary-row">
-        <span class="summary-label">Estilo de tecla</span>
-        <span class="summary-value">{{ keycapLabel }}</span>
-      </li>
-      <li class="summary-row" v-if="hasSecondary">
-        <span class="summary-label">Color secundario</span>
-        <span class="summary-value color-value">
-          <span class="swatch" :style="{ background: secondaryColor }"></span>
-          {{ secondaryColorName }}
-        </span>
-      </li>
-    </ul>
-
-    <div class="divider"></div>
-
-    <div class="product-options">
+    <div class="product-options" v-if="products.length > 1">
       <button
         v-for="p in products"
         :key="p.type"
+        type="button"
         class="product-option"
         :class="{ active: selectedProduct === p.type }"
+        :aria-pressed="selectedProduct === p.type"
         @click="selectedProduct = p.type"
       >
-        <span class="option-top">
-          <span class="option-title">{{ p.title }}</span>
-          <span class="option-price">{{ formatPrice(p.type) }}</span>
-        </span>
-        <span class="option-description">{{ p.description }}</span>
+        <span class="option-title">{{ p.title }}</span>
+        <span class="option-price">{{ formatPrice(p.type) }}</span>
       </button>
     </div>
 
-    <button class="cta-btn" :disabled="status === 'loading'" @click="placeOrder">
+    <div class="product-row">
+      <span class="product-name">{{ selectedTitle }}</span>
+      <span class="product-price">{{ formatPrice(selectedProduct) }}</span>
+    </div>
+
+    <div class="summary">
+      <span>{{ alphabetSummary }}</span>
+      <span>{{ keycapLabel }} keys</span>
+      <span class="color-line" v-if="hasSecondary">
+        <span class="swatch" :style="{ background: secondaryColor }" aria-hidden="true"></span>
+        {{ secondaryColorName }}
+      </span>
+    </div>
+
+    <button type="button" class="buy-btn" :disabled="status === 'loading'" @click="placeOrder">
       {{ ctaLabel }}
     </button>
+    <span class="fine-print">Secure checkout · Download link sent by email</span>
 
-    <p class="status-note error" v-if="status === 'error'">
-      {{ errorMessage }}. Inténtalo de nuevo.
+    <p class="status-note" role="alert" v-if="status === 'error'">
+      {{ errorMessage }}. Please try again.
     </p>
   </div>
 </template>
 
 <style scoped>
-/* Panel 3 — variables en theme.css bajo "PANEL 3 — Resumen y compra" */
 .purchase-panel {
-  background: var(--panel);
-  
-  border: var(--border-component);
-  box-shadow: var(--purchase-shadow);
-  border-radius: var(--r-xl);
-  font-size: var(--purchase-font-size);
-  font-family: var(--font-body);
-  padding: 24px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: var(--r-card);
+  padding: var(--card-pad);
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  width: var(--purchase-width);
+  gap: 16px;
 }
 
-.panel-title {
-  font-family: var(--font-display-family);
-  font-size: var(--font-size);
-  text-transform: uppercase;
-  color: var(--ink);
-  font-weight: 600;
-  
-  margin: 0;
+/* Solo visible si PRINT_ENABLED = true (hay más de un producto). */
+.product-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.summary-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.product-option {
+  border: 1px solid rgba(241, 245, 236, 0.3);
+  border-radius: var(--r-input);
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--accent-fg);
+  cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: var(--purchase-summary-height, 80px);
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
 }
 
-.summary-row {
+.product-option.active {
+  border: 2px solid var(--accent-fg);
+  padding: 9px 11px;
+}
+
+.option-title { font-size: 13px; font-weight: 600; }
+.option-price { font-size: 12px; color: var(--accent-muted); }
+
+.product-row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: baseline;
   gap: 12px;
-  font-size: 0.85em;
 }
 
-.summary-label {
-  color: var(--ink);
-  font-size: 0.85em;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 600;
+.product-name {
+  font-size: 15px;
+  color: var(--accent-muted);
 }
 
-.summary-value {
-  color: #2a2a2a;
-  font-weight: 600;
-  text-align: right;
+/* Sora, no Syne: en Syne los números se ven estirados. */
+.product-price {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -0.3px;
 }
 
-.color-value {
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--accent-muted);
+}
+
+.color-line {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .swatch {
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  border: 1px solid #eae6da;
+  box-shadow: 0 0 0 1px rgba(241, 245, 236, 0.45);
   flex-shrink: 0;
 }
 
-.divider {
-  height: 1px;
-  background: #eae6da;
-}
-
-.product-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.product-option {
-  text-align: left;
-  background: var(--panel);
-  border: 1.5px solid #eae6da;
-  border-radius: 12px;
-  padding: 12px 14px;
+.buy-btn {
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--r-pill);
+  padding: 18px;
+  font-size: 17px;
+  font-weight: 600;
+  background: var(--accent-fg);
+  color: var(--accent);
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  transition: border-color 0.15s, background 0.15s;
-  font-family: inherit;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.product-option:hover {
-  border-color: var(--subtle);
-  box-shadow: 0 6px 18px rgba(32, 43, 29, 0.08);
+.buy-btn:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 
-.product-option.active {
-  border-color: var(--accent);
-  background: rgba(204, 241, 204, 0.438);
-  box-shadow: 0 6px 20px rgba(32, 43, 29, 0.10);
+.buy-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
 }
 
-.option-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.option-title {
-  font-size: 0.9em;
-  font-weight: 700;
-  color: #2a2a2a;
-}
-
-.option-price {
-  font-size: 0.9em;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.option-description {
-  font-size: 0.75em;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-.cta-btn {
-  background: var(--accent);
-  color: var(--accent-fg);
-  border: none;
-  border-radius: 12px;
-  padding: 14px;
-  font-size: 0.9em;
-  font-weight: 700;
-  cursor: pointer;
-  transition: filter 0.15s;
-  font-family: var(--font-body);
-}
-
-.cta-btn:hover:not(:disabled) {
-  filter: brightness(0.93);
-}
-
-.cta-btn:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+.fine-print {
+  font-size: 12px;
+  color: var(--accent-faint);
+  text-align: center;
 }
 
 .status-note {
-  text-align: center;
-  font-size: 0.72em;
   margin: 0;
+  font-size: 13px;
+  color: #ffd2c4;
+  text-align: center;
 }
 
-.status-note.error {
-  color: #b3523d;
+@media (max-width: 600px) {
+  .buy-btn { font-size: 16px; }
 }
 </style>
