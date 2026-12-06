@@ -150,7 +150,7 @@ const styleVars = computed(() => {
             <div v-if="isUnlocked(slot.index)" class="key">
               <!-- Posiciones como en main: centro = base principal; arriba izq. = shift principal
                    y a su derecha shift secundario; arriba der. = base secundario; abajo der. =
-                   AltGr principal y a su izquierda AltGr secundario. -->
+                   AltGr secundario y a su izquierda AltGr principal. -->
               <span class="corner shift" v-if="maskedPrimaryKeys[slot.index]?.shift">{{ maskedPrimaryKeys[slot.index]?.shift }}</span>
               <span class="corner secondary-shift second-color" v-if="maskedSecondaryKeys[slot.index]?.shift">{{ maskedSecondaryKeys[slot.index]?.shift }}</span>
               <span class="corner secondary second-color" v-if="maskedSecondaryKeys[slot.index]?.base">{{ maskedSecondaryKeys[slot.index]?.base }}</span>
@@ -291,8 +291,13 @@ const styleVars = computed(() => {
   font-size: calc(var(--k) * 0.23);
   font-weight: 700;
 }
-.corner.altgr { bottom: calc(var(--k) * 0.09); right: calc(var(--k) * 0.125); opacity: 0.75; }
-.corner.secondary-altgr { bottom: calc(var(--k) * 0.09); right: calc(var(--k) * 0.285); opacity: 0.75; }
+.corner.altgr {
+  bottom: calc(var(--k) * 0.09);
+  right: calc(var(--k) * 0.285);
+  padding: calc(var(--k) * 0.036) calc(var(--k) * 0.07);
+  opacity: 0.75;
+}
+.corner.secondary-altgr { bottom: calc(var(--k) * 0.09); right: calc(var(--k) * 0.125); opacity: 0.75; }
 
 /* Tecla bloqueada: carácter principal que va cambiando, en acento, con
    borde fino. Sin difuminado. */
