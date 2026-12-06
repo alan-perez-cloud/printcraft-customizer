@@ -178,15 +178,16 @@ const keyStyles: { id: KeycapMode; label: string }[] = [
 }
 
 /* Muestras = mini teclas con una "Q" del color */
+/* Una fila: cada muestra mide hasta 44px y se encoge si el panel es estrecho. */
 .swatches {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 44px));
   gap: 10px;
 }
 
 .swatch {
-  width: 44px;
-  height: 44px;
+  width: 100%;
+  aspect-ratio: 1;
   border-radius: var(--r-input);
   border: 1px solid var(--border);
   box-shadow: 0 0 0 2px transparent;

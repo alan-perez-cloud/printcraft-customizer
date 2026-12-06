@@ -23,7 +23,6 @@ onMounted(() => auth.autoLoginDev())
     </div>
 
     <div class="floating-logo"><!-- logo --></div>
-    <div class="floating-auth"><AuthStatus /></div>
 
     <header class="site-header">
       <a href="/" class="wordmark">LePrintCraft</a>
@@ -36,6 +35,7 @@ onMounted(() => auth.autoLoginDev())
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           Secure checkout
         </span>
+        <AuthStatus class="header-auth" />
       </div>
     </header>
 
@@ -100,13 +100,6 @@ onMounted(() => auth.autoLoginDev())
   z-index: 10;
 }
 
-.floating-auth {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
-}
-
 /* Header: wordmark + señales de confianza en la misma fila; en móvil
    las señales pasan debajo (flex-wrap). */
 .site-header {
@@ -134,6 +127,7 @@ onMounted(() => auth.autoLoginDev())
 .trust {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 18px;
   font-size: 13px;
   color: var(--muted);
