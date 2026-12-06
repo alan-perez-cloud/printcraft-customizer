@@ -139,7 +139,7 @@ const styleVars = computed(() => {
       <span>{{ alphabetSummary }}</span>
       <span class="badge">
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></svg>
-        Reference image · protected preview
+        <span class="badge-long">Reference image · protected preview</span><span class="badge-short">Protected preview</span>
       </span>
     </div>
 
@@ -208,6 +208,15 @@ const styleVars = computed(() => {
   font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
+  max-width: 100%;
+}
+
+.badge-short { display: none; }
+
+/* Bajo 400px la etiqueta se acorta a "Protected preview". */
+@media (max-width: 399px) {
+  .badge-long { display: none; }
+  .badge-short { display: inline; }
 }
 
 .stage-note {

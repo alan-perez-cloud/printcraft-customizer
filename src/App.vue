@@ -174,8 +174,10 @@ onMounted(() => auth.autoLoginDev())
   margin: 0;
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 40px;
+  /* Se ajusta al ancho en móvil (desde 320px); 40px en escritorio. */
+  font-size: clamp(26px, 8.5vw, 40px);
   letter-spacing: -1px;
+  overflow-wrap: break-word;
   line-height: 1.05;
 }
 
