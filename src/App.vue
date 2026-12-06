@@ -1,70 +1,95 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import AuthStatus from './components/AuthStatus.vue'
+import { onMounted } from 'vue'
 import KeyboardPreview from './components/KeyboardPreview.vue'
 import AlphabetControls from './components/AlphabetControls.vue'
 import PurchasePanel from './components/PurchasePanel.vue'
 import { useAuthStore } from './stores/auth'
 
 const auth = useAuthStore()
+const year = new Date().getFullYear()
 onMounted(() => auth.autoLoginDev())
-
-// Ref al Paso 2, para poder desplazarnos ahí desde el botón "Falta tu pedido".
-const orderStep = ref<HTMLElement | null>(null)
-function scrollToOrder() {
-  orderStep.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
 </script>
 
 <template>
   <div class="app-shell">
+    <!-- Marca de agua decorativa: glifos de varios alfabetos detrás de la parte baja. -->
+    <div class="watermark" aria-hidden="true">
+      <span style="margin-left: -40px">ㅂㅈ Ёё Aa Çç 日月 Ää あア Ωω</span>
+      <span style="margin-left: -80px">Ññ Éé 日月 Ωω あい Жж Aa Ää</span>
+      <span>Aa Жж あい 한글 Ää Éé Ññ Жж</span>
+      <span style="margin-left: -160px">Ωω 日月 Ёё SSß Çç ㅂㅈ あア</span>
+      <span>Aa Жж あい 한글 Ää Éé Ññ Жж</span>
+    </div>
+
     <div class="floating-logo"><!-- logo --></div>
-    <div class="floating-auth"><AuthStatus /></div>
+
+    <header class="site-header">
+      <a href="/" class="wordmark">LePrintCraft</a>
+      <div class="trust">
+        <span class="trust-item">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v4h4" /><rect x="8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="12.8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="8" y="14.8" width="3.2" height="3.2" rx=".6" /><path d="M12.8 18v-3.2H16" /></svg>
+          Instant PDF
+        </span>
+        <span class="trust-item">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+          Secure checkout
+        </span>
+        <!-- AuthStatus oculto: el login no entra en el lanzamiento. -->
+      </div>
+    </header>
 
     <main class="builder">
-      <section class="step">
-        <header class="step-header">
-          <span class="step-figure" aria-hidden="true">01</span>
-          <div class="step-copy">
-            <p class="step-kicker">Paso 1 de 2</p>
-            <h2 class="step-title">Elige tus alfabetos y personaliza</h2>
-          </div>
-        </header>
+      <div class="page-heading">
+        <span class="kicker">Customize</span>
+        <h1 class="title">Design your keyboard</h1>
+      </div>
 
-        <div class="step-1-grid">
+      <div class="workspace">
+        <KeyboardPreview class="stage" />
+        <aside class="sidebar">
           <AlphabetControls />
-          <KeyboardPreview />
-        </div>
-
-        <button type="button" class="scroll-cue" @click="scrollToOrder">
-          <span>Falta tu pedido</span>
-          <svg class="scroll-cue-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-      </section>
-
-      <section class="step" ref="orderStep">
-        <header class="step-header">
-          <span class="step-figure" aria-hidden="true">02</span>
-          <div class="step-copy">
-            <p class="step-kicker">Paso 2 de 2</p>
-            <h2 class="step-title">Realiza tu pedido</h2>
-          </div>
-        </header>
-
-        <div class="step-2-inner">
           <PurchasePanel />
-        </div>
-      </section>
+        </aside>
+      </div>
     </main>
+
+    <footer class="site-footer">
+      <a class="credit" href="https://alan-perez-cloud.github.io/portfolio/" target="_blank" rel="noopener">Built by <b>DrioCloud</b> <span class="arr" aria-hidden="true">↗</span></a>
+      <span class="copyright">LePrintCraft © {{ year }}</span>
+      <span></span>
+    </footer>
   </div>
 </template>
 
 <style scoped>
 .app-shell {
   position: relative;
-  min-height: 100svh;
+  min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.watermark {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: 40px;
+  height: 900px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 96px;
+  line-height: 1;
+  letter-spacing: 18px;
+  white-space: nowrap;
+  color: var(--watermark);
+  user-select: none;
 }
 
 .floating-logo {
@@ -74,137 +99,178 @@ function scrollToOrder() {
   z-index: 10;
 }
 
-.floating-auth {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
-}
-
-/* Columna con los 2 pasos. --debug-border se define en theme.css (por defecto "none"). */
-.builder {
-  max-width: 1120px;
+/* Header: wordmark + señales de confianza en la misma fila; en móvil
+   las señales pasan debajo (flex-wrap). */
+.site-header {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 88px 24px 72px;
+  padding: 22px var(--page-pad);
   display: flex;
-  flex-direction: column;
-}
-
-.step {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding-block: 48px;
-  border: var(--debug-border);
-}
-
-/* Solo el Paso 1 ocupa el alto completo de la pantalla: eso es lo que
-   obliga a hacer scroll y le avisa al usuario que falta un paso más. */
-.step + .step {
-  min-height: auto;
-  justify-content: flex-start;
-}
-
-.step-header {
-  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
   align-items: center;
-  gap: 20px;
-  margin-bottom: 32px;
+  justify-content: space-between;
 }
 
-.step-figure {
-  font-family: var(--font-display-family);
-  font-size: clamp(2.2rem, 6vw, 3.2rem);
-  font-weight: 700;
-  color: var(--accent);
-  opacity: 0.35;
-  line-height: 1;
-}
-
-.step-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.step-kicker {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 0.78em;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.step-title {
-  margin: 0;
-  font-family: var(--font-display-family);
-  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
-  font-weight: 700;
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 20px;
   color: var(--ink);
+  text-decoration: none;
 }
 
-.step-1-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 24px;
-  align-items: start;
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
-@media (min-width: 641px) {
-  .step-1-grid {
-    grid-template-columns: minmax(260px, 320px) 1fr;
-    gap: 28px;
-  }
-}
-
-@media (min-width: 961px) {
-  .step-1-grid {
-    grid-template-columns: minmax(300px, 360px) 1fr;
-    gap: 36px;
-  }
-}
-
-.scroll-cue {
-  align-self: center;
-  margin-top: 40px;
+.trust-item {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: transparent;
-  border: none;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.trust-item svg {
   color: var(--accent);
-  font-family: var(--font-body);
-  font-size: 0.82em;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 10px 6px;
+  flex-shrink: 0;
 }
 
-.scroll-cue-arrow {
-  animation: scroll-bounce 1.6s ease-in-out infinite;
-}
-
-@keyframes scroll-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(5px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scroll-cue-arrow { animation: none; }
-}
-
-.step-2-inner {
+.builder {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
   width: 100%;
-  max-width: 460px;
+  max-width: var(--page-max);
   margin: 0 auto;
+  padding: 8px var(--page-pad) 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
-@media (max-width: 640px) {
-  .builder { padding: 76px 16px 56px; }
-  .step { padding-block: 32px; }
-  .step-header { gap: 14px; margin-bottom: 24px; }
+.page-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kicker {
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  /* Se ajusta al ancho en móvil (desde 320px); 40px en escritorio. */
+  font-size: clamp(26px, 8.5vw, 40px);
+  letter-spacing: -1px;
+  overflow-wrap: break-word;
+  line-height: 1.05;
+}
+
+/* Escritorio: escenario ancho a la izquierda, opciones + pedido a la
+   derecha (mín. 340px). Cuando no caben, flex-wrap los apila (móvil). */
+.workspace {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.stage {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.sidebar {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Footer: 3 columnas en escritorio; en móvil, apilado y centrado. */
+.site-footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 18px var(--page-pad) 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  font-size: 11px;
+}
+
+.credit {
+  justify-self: start;
+  color: var(--ink);
+  opacity: 0.38;
+  text-decoration: none;
+  letter-spacing: 0.2px;
+  padding: 6px 10px;
+  margin-left: -10px;
+  border-radius: var(--r-pill);
+  transition: opacity 0.25s, color 0.25s, background 0.25s, letter-spacing 0.25s;
+}
+
+.credit b { font-weight: 700; }
+
+.credit .arr {
+  display: inline-block;
+  opacity: 0;
+  transform: translate(-3px, 2px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.credit:hover,
+.credit:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  background: rgba(47, 74, 52, 0.07);
+  letter-spacing: 0.5px;
+}
+
+.credit:hover .arr,
+.credit:focus-visible .arr {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.copyright {
+  justify-self: center;
+  color: var(--ink);
+  opacity: 0.45;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 600px) {
+  .site-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .credit,
+  .copyright {
+    align-self: center;
+    margin-left: 0;
+  }
 }
 </style>

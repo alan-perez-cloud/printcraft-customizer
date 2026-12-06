@@ -1,45 +1,72 @@
 /* ======================================================================
-   KEYSTICKERS — VARIABLES DE ESTILO
+   LEPRINTCRAFT — VARIABLES DE ESTILO
    ======================================================================
-   Acá defines background, border, sombra, fuentes y tamaños de los 3
-   paneles SIN tocar el HTML ni la lógica de los componentes .vue.
-   Cada panel .vue ya usa var(--algo) en vez de valores fijos, así que
-   con solo cambiar un valor acá se actualiza en todos lados.
-
-   Este archivo debe importarse UNA vez en tu main.ts, por ejemplo:
-     import './assets/theme.css'
+   Referencia visual: design/Customizer.dc.html (spec: design/design-spec.md).
+   Los componentes .vue usan var(--algo); cambiar un valor aquí restyla todo.
+   Se importa una vez en main.ts.
    ====================================================================== */
 
 :root {
-  /* --------------------------------------------------------------
-     FONDO DE LA PÁGINA (el body, detrás de los 3 paneles)
-     -------------------------------------------------------------- */
-  --canvas: #eef1ea;        /* fondo de toda la página */
-  --panel: #f1f3ee;        /* fondo de las tarjetas (sidebar, stage, "Tu pedido") */
-  --ink: #202b1d;          /* color de texto principal */
-  --muted: #7d8971;        /* texto secundario (labels) */
-  --border-component: 1px solid rgba(63, 74, 52, 0.16); /* borde de los componentes */
-  --controls-shadow: var(--accent);  /* sombra de los controles */
-  --controls-radius: 12px;   /* radio de esquina — controles */
-  --padding-component: 24px;   /* padding de los componentes */
-  --subtle: #a8b39d;        /* texto terciario, muy tenue */
-  --accent: #2f4a34;        /* color del botón "Comprar" y selecciones activas */
-  --accent-fg: #f1f5ec;     /* color del texto sobre el acento */
-  --line: color-mix(in oklab, var(--ink) 10%, transparent); /* borde fino de 1px compartido */
-  --stage: #dfe6d6;         /* fondo del recuadro de previsualización del teclado */
-  --font-display-family: "Syne", system-ui, sans-serif;  /* tipografía de títulos */
-  --font-body: "Sora", system-ui, sans-serif;             /* tipografía del resto del texto/UI */
-  --font-size: 0.72em;             /* tamaño base de fuente */
-  --r-sm: 12px;   /* radio de esquina — elementos chicos */
-  --r-md: 16px;   /* radio de esquina — elementos medianos */
-  --r-lg: 22px;   /* radio de esquina — tarjetas/botones grandes */
-  --r-xl: 28px;   /* radio de esquina — paneles */
-  --r-2xl: 36px;  /* radio de esquina — contenedores más grandes (stage) */
-  --elev-panel: 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent), /* sombra/borde exterior de los 3 divs (panel + stage) */
-    0 16px 40px color-mix(in oklab, var(--ink) 10%, transparent);
+  /* Colores */
+  --canvas: #eef1ea;        /* fondo de la página */
+  --panel: #f6f8f3;         /* tarjetas (panel de opciones) */
+  --ink: #202b1d;           /* texto principal */
+  --muted: #5f6b54;         /* texto secundario */
+  --accent: #2f4a34;        /* acento: tarjeta de pedido, selección activa */
+  --accent-fg: #f1f5ec;     /* texto sobre el acento */
+  --accent-muted: #cfdccb;  /* texto secundario sobre el acento */
+  --accent-faint: #bccbb5;  /* texto terciario sobre el acento */
+  --stage: #dfe6d6;         /* recuadro del teclado */
+  --border: #c9d1bf;        /* borde de inputs y opciones */
+  --border-soft: rgba(63, 74, 52, 0.16); /* borde de tarjetas */
+  --segment-bg: #e3e9dc;    /* fondo del selector One/Two */
+  --field-bg: #ffffff;      /* fondo de selects y botones de estilo */
+  --watermark: rgba(47, 74, 52, 0.045);
+
+  /* Tipografías (auto-alojadas con @fontsource-variable) */
+  --font-display: "Syne Variable", "Syne", system-ui, sans-serif; /* títulos y wordmark: 700–800 */
+  --font-body: "Sora Variable", "Sora", system-ui, sans-serif;    /* resto: 400–700 */
+
+  /* Radios */
+  --r-stage: 28px;
+  --r-card: 22px;
+  --r-input: 12px;
+  --r-pill: 999px;
+
+  /* Sombras */
+  --shadow-card: 0 16px 40px rgba(32, 43, 29, 0.08);
+
+  /* Layout */
+  --page-max: 1240px;
+  --page-pad: 24px;
+  --card-pad: 24px;
+  --stage-pad: 22px;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --page-pad: 12px;
+    --card-pad: 18px;
+    --stage-pad: 14px;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
   background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+select,
+input {
+  font: inherit;
 }

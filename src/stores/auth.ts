@@ -17,7 +17,7 @@ export const useAuthStore = defineStore('auth', {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
-      if (!res.ok) throw new Error('Credenciales inválidas')
+      if (!res.ok) throw new Error('Invalid email or password')
       const data = await res.json()
       this.setSession(data.token, email)
     },
@@ -27,7 +27,7 @@ export const useAuthStore = defineStore('auth', {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password, full_name: fullName }),
       })
-      if (!res.ok) throw new Error('No se pudo registrar')
+      if (!res.ok) throw new Error('Could not create your account')
       const data = await res.json()
       this.setSession(data.token, email)
     },
