@@ -12,6 +12,15 @@ onMounted(() => auth.autoLoginDev())
 
 <template>
   <div class="app-shell">
+    <!-- Marca de agua decorativa: glifos de varios alfabetos detrás de la parte baja. -->
+    <div class="watermark" aria-hidden="true">
+      <span style="margin-left: -40px">ㅂㅈ Ёё Aa Çç 日月 Ää あア Ωω</span>
+      <span style="margin-left: -80px">Ññ Éé 日月 Ωω あい Жж Aa Ää</span>
+      <span>Aa Жж あい 한글 Ää Éé Ññ Жж</span>
+      <span style="margin-left: -160px">Ωω 日月 Ёё SSß Çç ㅂㅈ あア</span>
+      <span>Aa Жж あい 한글 Ää Éé Ññ Жж</span>
+    </div>
+
     <div class="floating-logo"><!-- logo --></div>
     <div class="floating-auth"><AuthStatus /></div>
 
@@ -50,6 +59,31 @@ onMounted(() => auth.autoLoginDev())
 .app-shell {
   position: relative;
   min-height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.watermark {
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: 40px;
+  height: 900px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 96px;
+  line-height: 1;
+  letter-spacing: 18px;
+  white-space: nowrap;
+  color: var(--watermark);
+  user-select: none;
 }
 
 .floating-logo {
@@ -109,6 +143,9 @@ onMounted(() => auth.autoLoginDev())
 }
 
 .builder {
+  position: relative;
+  z-index: 1;
+  flex: 1 0 auto;
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
