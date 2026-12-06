@@ -65,27 +65,27 @@ const rows = computed(() => {
 /* ------------------------------------------------------------------
  * Nivel 1 de protección: datos rotados en el DOM
  * ------------------------------------------------------------------
- * Solo las teclas de una zona fija arriba a la izquierda (UNLOCK_ROWS
- * filas × UNLOCK_COLS columnas) muestran su carácter real. Las demás
- * muestran solo un carácter principal de otra tecla (maskedKey), que
- * cambia cada SHUFFLE_MS, y llevan .locked.
+ * Solo ~7 teclas sueltas (LOCKED_KEYS, posiciones "fila-columna" del
+ * diseño) quedan bloqueadas: muestran solo el carácter principal de
+ * otra tecla (maskedKey), que cambia cada SHUFFLE_MS, y llevan .locked.
+ * Todas las demás muestran sus caracteres reales.
  *
  * NIVEL 2 (pendiente, requiere backend): esto sigue siendo una cortina
  * — el layout completo real ya llegó al navegador en primaryKeys/
  * secondaryKeys. La protección real implica que el backend jamás mande
  * los caracteres reales de las teclas bloqueadas.
  * ------------------------------------------------------------------ */
-const UNLOCK_ROWS = 2
-const UNLOCK_COLS = 6
+const LOCKED_KEYS = new Set(['0-6', '1-3', '1-9', '2-2', '2-7', '3-4', '3-8'])
 
+// Misma geometría que rows: la última fila absorbe las teclas sobrantes.
 function isUnlocked(index: number): boolean {
   let start = 0
   for (let r = 0; r < ROW_SIZES.length; r++) {
-    const size = ROW_SIZES[r]
-    if (index < start + size) return r < UNLOCK_ROWS && index - start < UNLOCK_COLS
-    start += size
+    const last = r === ROW_SIZES.length - 1
+    if (last || index < start + ROW_SIZES[r]) return !LOCKED_KEYS.has(`${r}-${index - start}`)
+    start += ROW_SIZES[r]
   }
-  return false
+  return true
 }
 
 function maskedKey(list: LayoutKey[], index: number): LayoutKey | undefined {

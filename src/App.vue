@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import AuthStatus from './components/AuthStatus.vue'
 import KeyboardPreview from './components/KeyboardPreview.vue'
 import AlphabetControls from './components/AlphabetControls.vue'
 import PurchasePanel from './components/PurchasePanel.vue'
@@ -35,7 +34,7 @@ onMounted(() => auth.autoLoginDev())
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           Secure checkout
         </span>
-        <AuthStatus class="header-auth" />
+        <!-- AuthStatus oculto: el login no entra en el lanzamiento. -->
       </div>
     </header>
 
