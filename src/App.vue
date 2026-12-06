@@ -36,9 +36,11 @@ onMounted(() => auth.autoLoginDev())
       </div>
 
       <div class="workspace">
-        <KeyboardPreview />
-        <AlphabetControls />
-        <PurchasePanel />
+        <KeyboardPreview class="stage" />
+        <aside class="sidebar">
+          <AlphabetControls />
+          <PurchasePanel />
+        </aside>
       </div>
     </main>
   </div>
@@ -138,9 +140,25 @@ onMounted(() => auth.autoLoginDev())
   line-height: 1.05;
 }
 
+/* Escritorio: escenario ancho a la izquierda, opciones + pedido a la
+   derecha (mín. 340px). Cuando no caben, flex-wrap los apila (móvil). */
 .workspace {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 24px;
+  align-items: flex-start;
+}
+
+.stage {
+  flex: 999 1 560px;
+  min-width: 0;
+}
+
+.sidebar {
+  flex: 1 1 340px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 </style>
