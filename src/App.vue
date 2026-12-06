@@ -7,6 +7,7 @@ import PurchasePanel from './components/PurchasePanel.vue'
 import { useAuthStore } from './stores/auth'
 
 const auth = useAuthStore()
+const year = new Date().getFullYear()
 onMounted(() => auth.autoLoginDev())
 </script>
 
@@ -52,6 +53,12 @@ onMounted(() => auth.autoLoginDev())
         </aside>
       </div>
     </main>
+
+    <footer class="site-footer">
+      <a class="credit" href="https://alan-perez-cloud.github.io/portfolio/" target="_blank" rel="noopener">Built by <b>DrioCloud</b> <span class="arr" aria-hidden="true">↗</span></a>
+      <span class="copyright">LePrintCraft © {{ year }}</span>
+      <span></span>
+    </footer>
   </div>
 </template>
 
@@ -103,6 +110,8 @@ onMounted(() => auth.autoLoginDev())
 /* Header: wordmark + señales de confianza en la misma fila; en móvil
    las señales pasan debajo (flex-wrap). */
 .site-header {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
@@ -197,5 +206,76 @@ onMounted(() => auth.autoLoginDev())
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Footer: 3 columnas en escritorio; en móvil, apilado y centrado. */
+.site-footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding: 18px var(--page-pad) 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  font-size: 11px;
+}
+
+.credit {
+  justify-self: start;
+  color: var(--ink);
+  opacity: 0.38;
+  text-decoration: none;
+  letter-spacing: 0.2px;
+  padding: 6px 10px;
+  margin-left: -10px;
+  border-radius: var(--r-pill);
+  transition: opacity 0.25s, color 0.25s, background 0.25s, letter-spacing 0.25s;
+}
+
+.credit b { font-weight: 700; }
+
+.credit .arr {
+  display: inline-block;
+  opacity: 0;
+  transform: translate(-3px, 2px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.credit:hover,
+.credit:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  background: rgba(47, 74, 52, 0.07);
+  letter-spacing: 0.5px;
+}
+
+.credit:hover .arr,
+.credit:focus-visible .arr {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+.copyright {
+  justify-self: center;
+  color: var(--ink);
+  opacity: 0.45;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 600px) {
+  .site-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .credit,
+  .copyright {
+    align-self: center;
+    margin-left: 0;
+  }
 }
 </style>
