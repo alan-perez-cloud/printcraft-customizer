@@ -168,7 +168,7 @@ const styleVars = computed(() => {
         <svg class="security-lines" aria-hidden="true" viewBox="0 0 400 160" preserveAspectRatio="none">
           <path v-for="(w, i) in WAVES" :key="i" :d="w.d" fill="none" :stroke="w.odd ? 'var(--wave-b)' : 'var(--wave-a)'" stroke-width="0.55" />
         </svg>
-        <span class="seal" aria-hidden="true">SECURE PREVIEW</span>
+        <span class="seal" translate="yes" aria-hidden="true">SECURE PREVIEW</span>
       </div>
     </div>
 
