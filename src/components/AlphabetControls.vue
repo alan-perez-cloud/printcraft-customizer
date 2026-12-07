@@ -51,14 +51,14 @@ const keyStyles: { id: KeycapMode; label: string }[] = [
 
     <div class="group group-tight">
       <label for="main-alphabet" class="group-label">Main alphabet</label>
-      <select id="main-alphabet" v-model="primaryAlphabet" class="select-field">
+      <select id="main-alphabet" v-model="primaryAlphabet" class="select-field notranslate" translate="no">
         <option v-for="a in alphabets" :key="a.value" :value="a.value">{{ a.label }}</option>
       </select>
     </div>
 
     <div class="group group-tight" v-if="dualAlphabet">
       <label for="second-alphabet" class="group-label">Second alphabet</label>
-      <select id="second-alphabet" v-model="secondaryAlphabet" class="select-field">
+      <select id="second-alphabet" v-model="secondaryAlphabet" class="select-field notranslate" translate="no">
         <option v-for="a in secondaryOptions" :key="a.value" :value="a.value">{{ a.label }}</option>
       </select>
 
@@ -68,7 +68,8 @@ const keyStyles: { id: KeycapMode; label: string }[] = [
           v-for="c in secondaryColorOptions"
           :key="String(c.id)"
           type="button"
-          class="swatch"
+          class="swatch notranslate"
+          translate="no"
           :class="{ active: secondaryColorChoice === c.id }"
           :style="{ background: KEY_STYLES[keycapMode].key, color: c.hex }"
           :aria-label="c.name"
@@ -92,7 +93,8 @@ const keyStyles: { id: KeycapMode; label: string }[] = [
           @click="keycapMode = s.id"
         >
           <span
-            class="style-sample"
+            class="style-sample notranslate"
+            translate="no"
             :style="{ background: KEY_STYLES[s.id].key, color: KEY_STYLES[s.id].fg, boxShadow: `0 2px 0 ${KEY_STYLES[s.id].shadow}` }"
           >Ж</span>
           <span class="style-label">{{ s.label }}</span>

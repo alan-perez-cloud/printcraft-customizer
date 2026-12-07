@@ -13,7 +13,7 @@ onMounted(() => auth.autoLoginDev())
 <template>
   <div class="app-shell">
     <!-- Marca de agua decorativa: glifos de varios alfabetos detrás de la parte baja. -->
-    <div class="watermark" aria-hidden="true">
+    <div class="watermark notranslate" translate="no" aria-hidden="true">
       <span style="margin-left: -40px">ㅂㅈ Ёё Aa Çç 日月 Ää あア Ωω</span>
       <span style="margin-left: -80px">Ññ Éé 日月 Ωω あい Жж Aa Ää</span>
       <span>Aa Жж あい 한글 Ää Éé Ññ Жж</span>
@@ -24,7 +24,7 @@ onMounted(() => auth.autoLoginDev())
     <div class="floating-logo"><!-- logo --></div>
 
     <header class="site-header">
-      <a href="/" class="wordmark">LePrintCraft</a>
+      <a href="/" class="wordmark notranslate" translate="no">LePrintCraft</a>
       <div class="trust">
         <span class="trust-item">
           <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v4h4" /><rect x="8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="12.8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="8" y="14.8" width="3.2" height="3.2" rx=".6" /><path d="M12.8 18v-3.2H16" /></svg>

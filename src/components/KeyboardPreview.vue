@@ -136,14 +136,14 @@ const styleVars = computed(() => {
 <template>
   <section class="keyboard-stage" aria-label="Preview" :style="styleVars">
     <div class="stage-top">
-      <span>{{ alphabetSummary }}</span>
+      <span class="notranslate" translate="no">{{ alphabetSummary }}</span>
       <span class="badge">
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></svg>
         <span class="badge-long">Reference image · protected preview</span><span class="badge-short">Protected preview</span>
       </span>
     </div>
 
-    <div class="keyboard-case">
+    <div class="keyboard-case notranslate" translate="no">
       <div class="rows">
         <div v-for="(row, r) in rows" :key="r" class="row" :style="{ paddingLeft: row.indent }">
           <template v-for="slot in row.keys" :key="primaryKeys[slot.index]?.key_code || slot.index">

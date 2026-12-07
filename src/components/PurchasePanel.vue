@@ -99,7 +99,7 @@ async function placeOrder() {
     </div>
 
     <div class="summary">
-      <span>{{ alphabetSummary }}</span>
+      <span class="notranslate" translate="no">{{ alphabetSummary }}</span>
       <span>{{ keycapLabel }} keys</span>
       <span class="color-line" v-if="hasSecondary">
         <span class="swatch" :style="{ background: secondaryColor }" aria-hidden="true"></span>
