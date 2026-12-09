@@ -7,6 +7,9 @@
    ====================================================================== */
 
 :root {
+  /* Solo claro: evita que el navegador (p. ej. Smart TV) aplique su modo oscuro automático */
+  color-scheme: only light;
+
   /* Colores */
   --canvas: #eef1ea;        /* fondo de la página */
   --panel: #f6f8f3;         /* tarjetas (panel de opciones) */
