@@ -29,6 +29,7 @@
   /* Tipografías (auto-alojadas con @fontsource-variable) */
   --font-display: "Syne Variable", "Syne", system-ui, sans-serif; /* títulos y wordmark: 700–800 */
   --font-body: "Sora Variable", "Sora", system-ui, sans-serif;    /* resto: 400–700 */
+  --font-title: "Fraunces", Georgia, serif;                       /* título h1: 600 (solo latin) */
 
   /* Radios */
   --r-stage: 28px;

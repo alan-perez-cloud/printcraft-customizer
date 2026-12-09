@@ -159,7 +159,8 @@ onMounted(() => auth.autoLoginDev())
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 24px var(--page-pad) 64px;
+  /* arriba: espacio header→título (48px escritorio; tablet/celular abajo) */
+  padding: 48px var(--page-pad) 64px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -173,13 +174,25 @@ onMounted(() => auth.autoLoginDev())
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-weight: 800;
-  /* Se ajusta al ancho en móvil (desde 320px); 40px en escritorio. */
-  font-size: clamp(26px, 8.5vw, 40px);
-  letter-spacing: -1px;
+  font-family: var(--font-title);
+  font-weight: 600;
+  /* 46px escritorio · 40px tablet (601–1024) · 34px celular (≤600) */
+  font-size: 46px;
+  letter-spacing: -0.02em;
   overflow-wrap: break-word;
   line-height: 1.05;
+}
+
+/* Tablet: título y espacio header→título */
+@media (max-width: 1024px) {
+  .builder { padding-top: 44px; }
+  .title { font-size: 40px; }
+}
+
+/* Celular */
+@media (max-width: 600px) {
+  .builder { padding-top: 32px; }
+  .title { font-size: 34px; }
 }
 
 /* Escritorio: escenario ancho a la izquierda, opciones + pedido a la
