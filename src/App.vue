@@ -24,23 +24,24 @@ onMounted(() => auth.autoLoginDev())
     <div class="floating-logo"><!-- logo --></div>
 
     <header class="site-header">
-      <a href="/" class="wordmark notranslate" translate="no">LePrintCraft</a>
-      <div class="trust">
-        <span class="trust-item">
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v4h4" /><rect x="8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="12.8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="8" y="14.8" width="3.2" height="3.2" rx=".6" /><path d="M12.8 18v-3.2H16" /></svg>
-          Instant PDF
-        </span>
-        <span class="trust-item">
-          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-          Secure checkout
-        </span>
-        <!-- AuthStatus oculto: el login no entra en el lanzamiento. -->
+      <div class="header-inner">
+        <a href="/" class="wordmark notranslate" translate="no">LePrintCraft</a>
+        <div class="trust">
+          <span class="trust-item">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z" /><path d="M15 3v4h4" /><rect x="8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="12.8" y="10" width="3.2" height="3.2" rx=".6" /><rect x="8" y="14.8" width="3.2" height="3.2" rx=".6" /><path d="M12.8 18v-3.2H16" /></svg>
+            Instant PDF
+          </span>
+          <span class="trust-item">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+            Secure checkout
+          </span>
+          <!-- AuthStatus oculto: el login no entra en el lanzamiento. -->
+        </div>
       </div>
     </header>
 
     <main class="builder">
       <div class="page-heading">
-        <span class="kicker">Customize</span>
         <h1 class="title">Design your keyboard</h1>
       </div>
 
@@ -99,15 +100,22 @@ onMounted(() => auth.autoLoginDev())
   z-index: 10;
 }
 
-/* Header: wordmark + señales de confianza en la misma fila; en móvil
-   las señales pasan debajo (flex-wrap). */
+/* Header: barra a todo el ancho con línea inferior de borde a borde.
+   Dentro, wordmark + señales de confianza alineados al ancho de la página;
+   en móvil las señales pasan debajo (flex-wrap). */
 .site-header {
   position: relative;
   z-index: 1;
   width: 100%;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(63, 74, 52, 0.18);
+}
+
+.header-inner {
+  width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 22px var(--page-pad);
+  padding: 0 var(--page-pad);
   display: flex;
   flex-wrap: wrap;
   gap: 10px 24px;
@@ -151,7 +159,7 @@ onMounted(() => auth.autoLoginDev())
   width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 8px var(--page-pad) 64px;
+  padding: 24px var(--page-pad) 64px;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -161,13 +169,6 @@ onMounted(() => auth.autoLoginDev())
   display: flex;
   flex-direction: column;
   gap: 6px;
-}
-
-.kicker {
-  font-size: 12px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 
 .title {
