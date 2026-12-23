@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { PRICES, useCustomizationStore, type ProductType } from '../stores/customization'
 import { useAuthStore } from '../stores/auth'
+import { trackEvent } from '../analytics'
 
 const store = useCustomizationStore()
 const { alphabetSummary, keycapLabel, hasSecondary, secondaryColor, secondaryColorName, designConfig } = storeToRefs(store)
@@ -42,6 +43,11 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080'
 
 async function placeOrder() {
   status.value = 'loading'
+  trackEvent('begin_checkout', {
+    currency: 'EUR',
+    value: DISPLAY_PRICES[selectedProduct.value],
+    items: [{ item_id: selectedProduct.value, item_name: selectedTitle.value, item_variant: alphabetSummary.value, price: DISPLAY_PRICES[selectedProduct.value], quantity: 1 }],
+  })
   errorMessage.value = ''
   try {
     const authHeaders: Record<string, string> = auth.token ? { Authorization: `Bearer ${auth.token}` } : {}
